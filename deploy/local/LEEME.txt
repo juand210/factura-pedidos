@@ -1,0 +1,36 @@
+FACTURACION WEB - INSTALACION LOCAL (DEMOSTRACION)
+==================================================
+
+Instalar
+  1. Descomprima el zip en cualquier carpeta.
+  2. Doble clic en instalar.bat (no pide permisos de Administrador).
+     - Pregunta el nombre de la empresa.
+     - Pide la clave del usuario "admin" (empresa) y del usuario "soporte" (consola /admin),
+       minimo 8 caracteres.
+  3. Al terminar abre el navegador en la aplicacion.
+
+Queda instalada en  %LOCALAPPDATA%\FacturacionWebDemo  con:
+  FacturacionWeb.exe   abre la aplicacion (acceso directo "Facturacion Web" en el Escritorio)
+  app\                 servidor (FacturacionWebBackend.exe) y pagina web
+  pgsql\               PostgreSQL portatil: solo escucha en este equipo (localhost)
+  data\                base de datos
+  logs\                registros (postgres.log, backend-consola.log)
+No hace falta instalar Python, Node.js ni PostgreSQL.
+
+Uso
+  - Abrir:    acceso directo "Facturacion Web" (inicia la base y el servidor y abre el navegador).
+  - Detener:  menu Inicio > Facturacion Web > Detener Facturacion Web.
+  - Direccion: http://127.0.0.1:<puerto>/demo   (el puerto lo muestra el instalador; por defecto 8000)
+    Consola de empresas: http://127.0.0.1:<puerto>/admin  (usuario soporte)
+
+Datos de SAI (opcional)
+  La empresa queda con datos de prueba. Para ver los datos reales de SAI instale el migrador
+  (opcional\migrador-instalar.zip): en /admin genere la clave del migrador de la empresa "demo"
+  y en el formulario del migrador ponga la URL http://127.0.0.1:<puerto> y esa clave.
+
+Actualizar
+  Descomprima el paquete nuevo y ejecute instalar.bat: reemplaza los programas y conserva
+  la base de datos, la empresa y los usuarios.
+
+Desinstalar
+  menu Inicio > Facturacion Web > Desinstalar (borra la carpeta, INCLUIDA la base de datos).

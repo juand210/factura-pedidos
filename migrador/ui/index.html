@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Migrador SAI</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f6fb; --surface: #fff; --surface-2: #f6f8fc; --text: #0f172a; --text-2: #334155; --muted: #64748b;
+    --border: #e2e8f0; --border-strong: #cfd6e2; --primary: #2563eb; --primary-text: #1d4ed8;
+    --primary-soft: rgba(37, 99, 235, .1); --ring: rgba(37, 99, 235, .28); --grad: linear-gradient(135deg, #2563eb, #0ea5e9);
+    --ok: #15803d; --ok-bg: #dcfce7; --err: #b91c1c; --err-bg: #fee2e2; --warn: #b45309; --warn-bg: #fef3c7;
+    --info: #1d4ed8; --info-bg: #dbeafe; --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 24px -12px rgba(15, 23, 42, .15);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; font-size: 14px; color: var(--text);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020; --surface: #121a2e; --surface-2: #18223a; --text: #e5e9f2; --text-2: #c3cad9; --muted: #8f9bb3;
+      --border: #222d47; --border-strong: #2c3958; --primary: #60a5fa; --primary-text: #93c5fd;
+      --primary-soft: rgba(96, 165, 250, .14); --ring: rgba(96, 165, 250, .3);
+      --ok: #86efac; --ok-bg: rgba(74, 222, 128, .14); --err: #fca5a5; --err-bg: rgba(248, 113, 113, .14);
+      --warn: #fcd34d; --warn-bg: rgba(251, 191, 36, .14); --info: #93c5fd; --info-bg: rgba(96, 165, 250, .15);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -12px rgba(0, 0, 0, .5);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); }
+  header {
+    display: flex; align-items: center; gap: 14px; padding: 16px 28px;
+    background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5;
+  }
+  .logo { width: 38px; height: 38px; border-radius: 11px; background: var(--grad); display: grid; place-items: center; color: #fff; font-weight: 800; }
+  header h1 { margin: 0; font-size: 1.05rem; }
+  header p { margin: 0; color: var(--muted); font-size: .8rem; }
+  .status { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 0%, transparent); }
+  .dot.ok { background: #22c55e; } .dot.run { background: #3b82f6; animation: pulse 1s infinite; } .dot.err { background: #ef4444; } .dot.warn { background: #f59e0b; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 48px; }
+  .tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); margin-bottom: 20px; }
+  .tab { border: 0; background: transparent; padding: 9px 18px; border-radius: 9px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .tab.active { background: var(--primary-soft); color: var(--primary-text); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-shadow: var(--shadow); }
+  .card h2 { margin: 0 0 4px; font-size: 1rem; }
+  .card > p.sub { margin: 0 0 16px; color: var(--muted); font-size: .82rem; }
+  .full { grid-column: 1 / -1; }
+  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .fields .full { grid-column: 1 / -1; }
+  label.f { display: flex; flex-direction: column; gap: 6px; font-size: .8rem; font-weight: 600; color: var(--text-2); }
+  label.f small { font-weight: 400; color: var(--muted); }
+  input, select { width: 100%; min-height: 40px; padding: 8px 12px; border: 1.5px solid var(--border-strong); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; }
+  input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--ring); }
+  .check { display: flex; align-items: center; gap: 10px; font-size: .86rem; font-weight: 500; color: var(--text-2); cursor: pointer; }
+  .check input { width: 18px; min-height: 18px; accent-color: var(--primary); }
+  .checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: var(--surface-2); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn-primary { border: 0; color: #fff; background: var(--grad); box-shadow: 0 8px 20px -8px rgba(37, 99, 235, .6); }
+  .btn-primary:hover { filter: brightness(1.05); background: var(--grad); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+  .msg { padding: 10px 12px; border-radius: 10px; font-size: .84rem; margin-top: 12px; white-space: pre-line; }
+  .msg.ok { background: var(--ok-bg); color: var(--ok); } .msg.err { background: var(--err-bg); color: var(--err); } .msg.info { background: var(--info-bg); color: var(--info); }
+  .actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 10px; padding: 14px 0; margin-top: 6px; background: linear-gradient(transparent, var(--bg) 35%); }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); }
+  .kpi span { display: block; font-size: .76rem; color: var(--muted); font-weight: 600; }
+  .kpi strong { display: block; font-size: 1.35rem; margin-top: 2px; }
+  .kpi small { color: var(--muted); font-size: .74rem; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  .filters > * { width: auto; flex: 0 1 180px; }
+  .filters input[type=search] { flex: 1 1 220px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 10px 12px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; font-size: .84rem; }
+  tr:last-child td { border-bottom: 0; }
+  .tbl { padding: 0; overflow: auto; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+  .p-ok { background: var(--ok-bg); color: var(--ok); } .p-error { background: var(--err-bg); color: var(--err); }
+  .p-info { background: var(--info-bg); color: var(--info); } .p-omitido { background: var(--warn-bg); color: var(--warn); }
+  .muted { color: var(--muted); } .nowrap { white-space: nowrap; } .mono { font-family: Consolas, monospace; font-size: .8rem; }
+  .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; color: var(--muted); font-size: .84rem; }
+  .tables { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .tables span { padding: 4px 10px; border-radius: 8px; background: var(--surface-2); font-size: .78rem; }
+  .hidden { display: none !important; }
+  @media (max-width: 860px) { .grid, .fields, .checks, .kpis { grid-template-columns: 1fr; } header, main { padding-left: 16px; padding-right: 16px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">M</div>
+  <div>
+    <h1>Migrador SAI ⇄ Facturación web</h1>
+    <p>Firebird local · servicio de Windows</p>
+  </div>
+  <div class="status">
+    <span class="dot" id="st-dot"></span>
+    <div>
+      <strong id="st-text">Conectando…</strong>
+      <p id="st-sub" class="muted"></p>
+    </div>
+    <button class="btn btn-primary" id="btn-run">Ejecutar ahora</button>
+  </div>
+</header>
+
+<main>
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="config" role="tab">Base de datos</button>
+    <button class="tab" data-tab="audit" role="tab">Auditoría</button>
+  </div>
+
+  <!-- ═════════════ PARAMETRIZACIÓN ═════════════ -->
+  <section id="tab-config">
+    <div id="cfg-missing" class="msg info hidden"></div>
+    <form id="cfg-form" class="grid" autocomplete="off">
+      <div class="card">
+        <h2>Base de datos Firebird (SAI)</h2>
+        <p class="sub">Base local donde se graban las facturas y de donde salen clientes, ítems y formas de pago.</p>
+        <div class="fields">
+          <label class="f full">Ruta de la base (.FDB)
+            <input name="firebird.db_path" placeholder="D:\Bases\EMPRESA.FDB" required>
+            <small>Ruta local, <code>servidor:C:\ruta\BASE.FDB</code> o UNC.</small>
+          </label>
+          <label class="f">Usuario <input name="firebird.user" placeholder="SYSDBA"></label>
+          <label class="f">Clave <input name="firebird.password" type="password" placeholder="••••••"></label>
+          <label class="f">Juego de caracteres
+            <select name="firebird.charset"><option>NONE</option><option>WIN1252</option><option>ISO8859_1</option><option>UTF8</option></select>
+          </label>
+          <label class="f">Cliente Firebird <input name="firebird.fbclient_path" placeholder="fbclient.dll"></label>
+        </div>
+        <div class="row"><button type="button" class="btn" id="btn-test-fb">Probar conexión</button></div>
+        <div id="fb-result"></div>
+      </div>
+
+      <div class="card">
+        <h2>Facturación web (nube)</h2>
+        <p class="sub">Servidor web (https://su-dominio). La API key es la de <b>esta empresa</b>: se genera en <code>/admin</code> → Generar clave.</p>
+        <div class="fields">
+          <label class="f full">URL del backend <input name="nube.url" placeholder="https://facturas.midominio.com"></label>
+          <label class="f full">API key del migrador <input name="nube.api_key" type="password" placeholder="••••••"></label>
+        </div>
+        <div class="row"><button type="button" class="btn" id="btn-test-nube">Probar conexión</button></div>
+        <div id="nube-result"></div>
+      </div>
+
+      <div class="card full">
+        <h2>Migración</h2>
+        <p class="sub">Qué se sincroniza entre SAI y la web. El tipo de documento, la bodega, la sucursal y el usuario con que se graba cada factura o pedido salen del <b>usuario de facturación de SAI (FATIPDOC)</b> asociado al usuario web; la lista de precios, de la configuración de cada usuario en la web.</p>
+        <div class="checks">
+          <label class="check"><input type="checkbox" name="migracion.activo"> Migración automática activa</label>
+          <label class="check"><input type="checkbox" name="migracion.pedidos"> Pedidos web → SAI (PEDIDOE / PEDIDOD)</label>
+          <label class="check"><input type="checkbox" name="migracion.facturas"> Facturas web → SAI (OE / OEDET / PAGOS; marca el pedido facturado)</label>
+          <label class="check"><input type="checkbox" name="migracion.clientes"> Clientes SAI (CUST) → web</label>
+          <label class="check"><input type="checkbox" name="migracion.items"> Ítems SAI (ITEM) → web</label>
+          <label class="check"><input type="checkbox" name="migracion.formas_pago"> Formas de pago SAI (FOR_PAGO) → web</label>
+          <label class="check"><input type="checkbox" name="migracion.existencias"> Existencias SAI (SUM ITEMACT.QTY) → web</label>
+          <label class="check"><input type="checkbox" name="migracion.vendedores"> Vendedores SAI (VENDEDOR) ⇄ web: los creados o cambiados en la web se graban en SAI</label>
+          <label class="check"><input type="checkbox" name="migracion.sucursales"> Sucursales de clientes SAI (SHIPTO) → web</label>
+          <label class="check"><input type="checkbox" name="migracion.cartera"> Cartera SAI (CARPRO con saldo) → web</label>
+          <label class="check"><input type="checkbox" name="migracion.usuarios_facturacion"> Usuarios de facturación SAI (FATIPDOC) → web</label>
+          <label class="check"><input type="checkbox" name="migracion.empresa"> Datos de la empresa SAI (SYS) → web</label>
+          <label class="check"><input type="checkbox" name="migracion.solo_clientes"> Solo terceros marcados como cliente</label>
+        </div>
+        <div class="fields" style="grid-template-columns: repeat(2, minmax(0, 1fr))">
+          <label class="f">Intervalo (segundos) <input name="migracion.intervalo_segundos" type="number" min="10" max="86400"><small>Cada cuánto corre el ciclo completo: catálogos, pedidos y facturas</small></label>
+          <label class="f">Puerto de este formulario <input name="web.puerto" type="number" min="1024" max="65535"><small>Requiere reiniciar el servicio</small></label>
+        </div>
+      </div>
+      <div class="actions full">
+        <span id="save-msg" class="muted"></span>
+        <button type="submit" class="btn btn-primary">Guardar configuración</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ═════════════ AUDITORÍA ═════════════ -->
+  <section id="tab-audit" class="hidden">
+    <div class="kpis">
+      <div class="kpi"><span>Ciclos hoy</span><strong id="k-ciclos">–</strong><small id="k-ultimo"></small></div>
+      <div class="kpi"><span>Facturas migradas hoy</span><strong id="k-facturas">–</strong><small>a Firebird</small></div>
+      <div class="kpi"><span>Errores hoy</span><strong id="k-errores">–</strong><small>ver detalle abajo</small></div>
+      <div class="kpi"><span>Próximo ciclo</span><strong id="k-proximo" style="font-size:1.05rem">–</strong><small id="k-intervalo"></small></div>
+    </div>
+    <div class="card">
+      <div class="filters">
+        <select id="f-cat"><option value="">Todas las categorías</option></select>
+        <select id="f-res">
+          <option value="">Todos los resultados</option><option value="ok">OK</option><option value="error">Error</option>
+          <option value="info">Info</option><option value="omitido">Omitido</option>
+        </select>
+        <input type="date" id="f-desde" title="Desde"><input type="date" id="f-hasta" title="Hasta">
+        <input type="search" id="f-texto" placeholder="Buscar factura, NIT o mensaje…">
+        <label class="check"><input type="checkbox" id="f-auto" checked> Actualizar solo</label>
+      </div>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Fecha</th><th>Categoría</th><th>Dirección</th><th>Referencia</th><th>Resultado</th><th>Detalle</th></tr></thead>
+          <tbody id="audit-body"><tr><td colspan="6" class="muted">Cargando…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="pager"><span id="audit-count"></span>
+        <div><button class="btn" id="pg-prev">‹ Anterior</button> <button class="btn" id="pg-next">Siguiente ›</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s)
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+let CFG = null, CATS = {}, page = 0
+const PAGE = 50
+
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Migrador': '1' }, body: JSON.stringify(body) }
+  const r = await fetch(path, opts)
+  const data = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(data.detail || `Error ${r.status}`)
+  return data
+}
+
+// ── Pestañas ──
+document.querySelectorAll('.tab').forEach((t) => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t))
+  $('#tab-config').classList.toggle('hidden', t.dataset.tab !== 'config')
+  $('#tab-audit').classList.toggle('hidden', t.dataset.tab !== 'audit')
+  if (t.dataset.tab === 'audit') loadAudit()
+})
+
+// ── Configuración ──
+function fill(cfg) {
+  CFG = cfg
+  for (const el of $('#cfg-form').elements) {
+    if (!el.name) continue
+    const [sec, key] = el.name.split('.')
+    const v = cfg[sec]?.[key]
+    if (el.type === 'checkbox') el.checked = !!v
+    else if (el.type === 'password') { el.value = ''; el.placeholder = cfg[sec][`${key}_configurada`] ? '•••••• (guardada, dejar vacío para conservar)' : 'Sin configurar' }
+    else if (Array.isArray(v)) el.value = v.join(', ')
+    else if (el.tagName === 'SELECT' && v !== undefined && ![...el.options].some((o) => o.value == v)) { el.add(new Option(String(v), v)); el.value = v }
+    else el.value = v ?? ''
+  }
+}
+function formData() {
+  const out = { nube: {}, firebird: {}, migracion: {}, web: {} }
+  for (const el of $('#cfg-form').elements) {
+    if (!el.name) continue
+    const [sec, key] = el.name.split('.')
+    out[sec][key] = el.type === 'checkbox' ? el.checked : el.value
+  }
+  return out
+}
+function showResult(target, ok, html) { $(target).innerHTML = `<div class="msg ${ok ? 'ok' : 'err'}">${html}</div>` }
+
+$('#btn-test-fb').onclick = async (e) => {
+  e.target.disabled = true; $('#fb-result').innerHTML = '<div class="msg info">Probando…</div>'
+  try {
+    const r = await api('/api/probar/firebird', formData())
+    if (!r.ok) return showResult('#fb-result', false, esc(r.detail))
+    showResult('#fb-result', true, `Conectado · Firebird ${esc(r.version)}<div class="tables">${Object.entries(r.tablas).map(([t, n]) => `<span>${t}: ${n ?? 'no existe'}</span>`).join('')}</div>`)
+  } catch (err) { showResult('#fb-result', false, esc(err.message)) } finally { e.target.disabled = false }
+}
+$('#btn-test-nube').onclick = async (e) => {
+  e.target.disabled = true; $('#nube-result').innerHTML = '<div class="msg info">Probando…</div>'
+  try {
+    const r = await api('/api/probar/nube', formData())
+    r.ok ? showResult('#nube-result', true, `Conectado · empresa <b>${esc(r.tenant || r.schema)}</b>${r.tenant_name ? ' · ' + esc(r.tenant_name) : ''}`) : showResult('#nube-result', false, esc(r.detail))
+  } catch (err) { showResult('#nube-result', false, esc(err.message)) } finally { e.target.disabled = false }
+}
+$('#cfg-form').onsubmit = async (e) => {
+  e.preventDefault()
+  $('#save-msg').textContent = 'Guardando…'
+  try {
+    const r = await api('/api/config', formData())
+    fill(r.config)
+    $('#save-msg').textContent = r.cambios.length ? `Guardado (${r.cambios.length} cambio${r.cambios.length > 1 ? 's' : ''})` : 'Sin cambios'
+    refreshStatus()
+  } catch (err) { $('#save-msg').textContent = ''; alert(err.message) }
+}
+
+// ── Estado ──
+const ESTADOS = { esperando: ['ok', 'En espera'], ejecutando: ['run', 'Migrando…'], sin_configurar: ['warn', 'Falta configurar'], pausado: ['warn', 'Pausado'], iniciando: ['run', 'Iniciando'], detenido: ['err', 'Detenido'] }
+async function refreshStatus() {
+  try {
+    const s = await api('/api/estado')
+    let [cls, label] = ESTADOS[s.estado] || ['', s.estado]
+    if (s.estado === 'esperando' && s.ultimo_ciclo && s.ultimo_ciclo.estado !== 'ok') cls = s.ultimo_ciclo.estado === 'fallido' ? 'err' : 'warn'
+    $('#st-dot').className = 'dot ' + cls
+    $('#st-text').textContent = label
+    $('#st-sub').textContent = s.ultimo_ciclo ? `Último ciclo ${s.ultimo_ciclo.fecha.slice(11)} · ${s.ultimo_ciclo.resumen}` : (s.mensaje || '')
+    $('#btn-run').disabled = s.estado === 'ejecutando'
+    $('#k-ciclos').textContent = s.hoy.ciclos; $('#k-facturas').textContent = s.hoy.facturas; $('#k-errores').textContent = s.hoy.errores
+    $('#k-ultimo').textContent = s.ultimo_ciclo ? `último: ${s.ultimo_ciclo.estado}` : ''
+    $('#k-proximo').textContent = s.proximo_ciclo ? s.proximo_ciclo.slice(11) : '—'
+    $('#k-intervalo').textContent = CFG ? `cada ${CFG.migracion.intervalo_segundos} s` : ''
+    const miss = $('#cfg-missing')
+    miss.classList.toggle('hidden', !s.faltantes.length)
+    miss.textContent = s.faltantes.length ? 'Para empezar a migrar falta configurar: ' + s.faltantes.join(', ') + '.' : ''
+  } catch { $('#st-dot').className = 'dot err'; $('#st-text').textContent = 'Sin conexión con el servicio' }
+}
+$('#btn-run').onclick = async () => {
+  try { await api('/api/ejecutar', {}); setTimeout(refreshStatus, 300); setTimeout(loadAudit, 1500) } catch (err) { alert(err.message) }
+}
+
+// ── Auditoría ──
+const DIRS = { 'firebird->nube': 'SAI → web', 'nube->firebird': 'web → SAI' }
+async function loadAudit() {
+  const p = new URLSearchParams({ limit: PAGE, offset: page * PAGE })
+  for (const [k, id] of [['categoria', '#f-cat'], ['resultado', '#f-res'], ['desde', '#f-desde'], ['hasta', '#f-hasta'], ['texto', '#f-texto']]) if ($(id).value) p.set(k, $(id).value)
+  try {
+    const r = await api('/api/auditoria?' + p)
+    if (!Object.keys(CATS).length) {
+      CATS = r.categorias
+      $('#f-cat').innerHTML += Object.entries(CATS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')
+    }
+    $('#audit-body').innerHTML = r.items.length ? r.items.map((e) => `
+      <tr><td class="nowrap mono">${esc(e.fecha)}</td><td class="nowrap">${esc(CATS[e.categoria] || e.categoria)}</td>
+      <td class="nowrap muted">${esc(DIRS[e.direccion] || '')}</td><td class="nowrap mono">${esc(e.referencia || '')}</td>
+      <td><span class="pill p-${esc(e.resultado)}">${esc(e.resultado.toUpperCase())}</span></td><td>${esc(e.mensaje)}</td></tr>`).join('')
+      : '<tr><td colspan="6" class="muted">Sin eventos con estos filtros</td></tr>'
+    const pages = Math.max(1, Math.ceil(r.total / PAGE))
+    $('#audit-count').textContent = `${r.total} eventos · página ${page + 1} de ${pages}`
+    $('#pg-prev').disabled = page === 0; $('#pg-next').disabled = page + 1 >= pages
+  } catch (err) { $('#audit-body').innerHTML = `<tr><td colspan="6" class="muted">${esc(err.message)}</td></tr>` }
+}
+for (const id of ['#f-cat', '#f-res', '#f-desde', '#f-hasta']) $(id).onchange = () => { page = 0; loadAudit() }
+let tq; $('#f-texto').oninput = () => { clearTimeout(tq); tq = setTimeout(() => { page = 0; loadAudit() }, 300) }
+$('#pg-prev').onclick = () => { page--; loadAudit() }
+$('#pg-next').onclick = () => { page++; loadAudit() }
+
+// ── Inicio ──
+api('/api/config').then(fill).then(refreshStatus)
+setInterval(refreshStatus, 5000)
+setInterval(() => { if (!$('#tab-audit').classList.contains('hidden') && $('#f-auto').checked && page === 0) loadAudit() }, 10000)
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# Los .bat necesitan finales de línea de Windows (CRLF) para que funcionen goto y las etiquetas
+*.bat text eol=crlf
+*.dll binary
+*.zip binary

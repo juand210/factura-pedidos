@@ -1,0 +1,17 @@
+# Entorno y caché de Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Secretos: nunca subir (usar .env.example como plantilla)
+.env
+.env.*
+!.env.example
+
+# Bases locales y logs
+*.db
+*.sqlite3
+*.log
+
+logs/

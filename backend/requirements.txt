@@ -1,0 +1,11 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+SQLAlchemy>=2.0
+pydantic>=2.7
+pydantic-settings>=2.3
+python-dotenv>=1.0
+python-multipart>=0.0.9
+PyJWT>=2.8
+bcrypt>=4.1
+psycopg[binary]>=3.1
+pywin32>=306; sys_platform == "win32"   # servicio de Windows (servicio.py)

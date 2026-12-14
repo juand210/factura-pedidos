@@ -1,0 +1,13 @@
+# Entorno y caché de Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Datos propios de cada equipo: nunca subir
+config.json
+config.json.tmp
+migrador.db
+migrador.log*
+*.FDB
+*.fdb

@@ -1,0 +1,25 @@
+# Compilados y dependencias
+build/
+node_modules/
+dist/
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Secretos y configuracion local: nunca subir (usar .env.example)
+.env
+.env.*
+!.env.example
+migrador/config.json
+
+# Bases locales, logs y paquetes generados
+*.db
+*.sqlite3
+*.log
+logs/
+migrador/migrador-instalar.zip
+
+# Editor
+.idea/
+.vscode/

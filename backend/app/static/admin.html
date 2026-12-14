@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Empresas · App Facturas</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f6fb; --surface: #fff; --surface-2: #f6f8fc; --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+    --primary: #2563eb; --ring: rgba(37, 99, 235, .28); --grad: linear-gradient(135deg, #2563eb, #0ea5e9);
+    --ok: #15803d; --ok-bg: #dcfce7; --warn: #b45309; --warn-bg: #fef3c7; --err: #b91c1c; --err-bg: #fee2e2;
+    --info: #1d4ed8; --info-bg: #dbeafe;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; font-size: 14px; color: var(--text);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020; --surface: #121a2e; --surface-2: #18223a; --text: #e5e9f2; --muted: #8f9bb3; --border: #222d47;
+      --primary: #60a5fa; --ring: rgba(96, 165, 250, .3);
+      --ok: #86efac; --ok-bg: rgba(74, 222, 128, .14); --warn: #fcd34d; --warn-bg: rgba(251, 191, 36, .14);
+      --err: #fca5a5; --err-bg: rgba(248, 113, 113, .14); --info: #93c5fd; --info-bg: rgba(96, 165, 250, .14);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); padding: 24px 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; box-shadow: 0 18px 40px -20px rgba(15, 23, 42, .25); }
+  .login { max-width: 420px; margin: 8vh auto 0; }
+  .head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .head .grow { flex: 1; }
+  .logo { width: 40px; height: 40px; border-radius: 12px; background: var(--grad); display: grid; place-items: center; color: #fff; font-weight: 800; flex: none; }
+  h1 { margin: 0; font-size: 1.15rem; } h2 { margin: 0; font-size: 1rem; } .sub { margin: 2px 0 0; color: var(--muted); font-size: .82rem; }
+  label { display: flex; flex-direction: column; gap: 6px; font-size: .8rem; font-weight: 600; margin-bottom: 12px; min-width: 0; }
+  label.chk { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; }
+  input { min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; width: 100%; }
+  input[type=checkbox] { width: 18px; min-height: 18px; accent-color: var(--primary); }
+  input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--ring); }
+  button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--grad); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  button.soft { background: var(--surface); color: var(--text); border: 1px solid var(--border); font-weight: 600; }
+  button.sm { min-height: 32px; padding: 0 10px; font-size: .78rem; }
+  button.block { width: 100%; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
+  .tenants { display: grid; gap: 14px; margin-top: 16px; }
+  .t-top { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+  .t-top .grow { flex: 1; min-width: 200px; }
+  .t-name { font-weight: 700; font-size: 1rem; }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; font-weight: 700; font-size: .72rem; }
+  .p-ok { background: var(--ok-bg); color: var(--ok); } .p-off { background: var(--err-bg); color: var(--err); }
+  .p-demo { background: var(--warn-bg); color: var(--warn); } .p-info { background: var(--info-bg); color: var(--info); }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 14px; }
+  .fact { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+  .fact span { display: block; color: var(--muted); font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .fact b { display: block; margin-top: 3px; font-size: .86rem; overflow-wrap: anywhere; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .panel { margin-top: 14px; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); }
+  .keybox { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .keybox code { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface);
+                 font-family: Consolas, monospace; font-size: .8rem; overflow-x: auto; white-space: nowrap; }
+  table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+  td, th { text-align: left; padding: 8px 6px; border-top: 1px solid var(--border); }
+  th { color: var(--muted); font-size: .72rem; text-transform: uppercase; border-top: 0; }
+  td.r { text-align: right; white-space: nowrap; }
+  .msg { padding: 10px 12px; border-radius: 10px; font-size: .84rem; margin: 10px 0 0; white-space: pre-line; }
+  .msg.err { background: var(--err-bg); color: var(--err); } .msg.ok { background: var(--ok-bg); color: var(--ok); }
+  .msg.warn { background: var(--warn-bg); color: var(--warn); }
+  .muted { color: var(--muted); font-size: .8rem; }
+  ul.log { list-style: none; padding: 0; margin: 8px 0 0; font-size: .8rem; color: var(--muted); }
+  ul.log li { padding: 6px 0; border-top: 1px solid var(--border); }
+  .hidden { display: none !important; }
+  a { color: var(--primary); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Inicio de sesión del superadministrador -->
+  <form id="login" class="card login">
+    <div class="head"><div class="logo">A</div>
+      <div><h1>Administración</h1><p class="sub">App Facturas · empresas, usuarios y claves del migrador</p></div></div>
+    <label>Usuario <input name="username" autocomplete="username" required></label>
+    <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="block">Ingresar</button>
+    <div id="login-msg"></div>
+  </form>
+
+  <section id="panel" class="hidden">
+    <div class="card">
+      <div class="head"><div class="logo">A</div>
+        <div class="grow"><h1>Empresas</h1><p class="sub" id="quien"></p></div>
+        <button class="soft sm" id="btn-nueva">+ Nueva empresa</button>
+        <button class="soft sm" id="salir">Salir</button>
+      </div>
+      <p class="muted" style="margin:0">URL del backend para el migrador: <b id="url-backend"></b>
+        <button class="soft sm" data-copy-text="" id="copiar-url">Copiar</button></p>
+
+      <form id="nueva" class="panel hidden">
+        <h2 style="margin-bottom:12px">Nueva empresa</h2>
+        <div class="grid2">
+          <label>Nombre <input name="name" required minlength="2" placeholder="Fragancias S.A.S."></label>
+          <label>Código (va en la URL) <input name="code" required pattern="[a-z0-9][a-z0-9\-]*[a-z0-9]|[a-z0-9]" placeholder="fragancias"></label>
+          <label>Usuario administrador <input name="admin_username" required minlength="3" autocomplete="off"></label>
+          <label>Contraseña <input name="admin_password" type="password" required minlength="8" autocomplete="new-password"></label>
+        </div>
+        <p class="muted" id="nueva-esquema" style="margin:-4px 0 12px"></p>
+        <label class="chk"><input type="checkbox" name="is_demo"> Empresa de demostración</label>
+        <button id="btn-crear">Crear empresa</button>
+        <div id="nueva-msg"></div>
+      </form>
+      <div id="msg"></div>
+    </div>
+
+    <div class="tenants" id="tenants"></div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Bitácora</h2>
+      <ul class="log" id="log"></ul>
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s)
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const fecha = (iso) => iso ? new Date(iso).toLocaleString('es-CO') : '—'
+let token = sessionStorage.getItem('platform_token')
+let frontend = ''
+let tenants = []
+const abiertos = {}  // panel abierto por empresa: users | edit | key
+
+function show(el, tipo, texto) { (typeof el === 'string' ? $(el) : el).innerHTML = texto ? `<div class="msg ${tipo}">${esc(texto)}</div>` : '' }
+
+async function api(path, opts = {}) {
+  const headers = { ...(opts.headers || {}), Authorization: `Bearer ${token}` }
+  if (opts.json !== undefined) { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(opts.json) }
+  const r = await fetch(path, { ...opts, headers })
+  const data = await r.json().catch(() => ({}))
+  if (r.status === 401) { salir(); throw new Error('La sesión venció. Ingrese de nuevo.') }
+  if (!r.ok) throw new Error(Array.isArray(data.detail) ? data.detail.map((d) => `${(d.loc || []).slice(1).join('.')}: ${d.msg}`).join('\n') : data.detail || `Error ${r.status}`)
+  return data
+}
+
+async function copiar(texto, boton) {
+  try { await navigator.clipboard.writeText(texto); const t = boton.textContent; boton.textContent = 'Copiado'; setTimeout(() => (boton.textContent = t), 1500) }
+  catch { alert('No se pudo copiar: selecciónelo y use Ctrl+C') }
+}
+
+function tarjeta(t) {
+  const url = `${frontend}/${t.code}`
+  const sync = t.last_sync_at ? fecha(t.last_sync_at) : 'Nunca'
+  const ab = abiertos[t.id]
+  return `<div class="card" data-id="${t.id}">
+    <div class="t-top">
+      <div class="grow">
+        <div class="t-name">${esc(t.name)}</div>
+        <div class="pills">
+          <span class="pill ${t.is_active ? 'p-ok' : 'p-off'}">${t.is_active ? 'Activa' : 'Inactiva'}</span>
+          ${t.is_demo ? '<span class="pill p-demo">Demostración</span>' : ''}
+          <span class="pill p-info">${esc(t.code)}</span>
+        </div>
+      </div>
+    </div>
+    <div class="facts">
+      <div class="fact"><span>Enlace</span><b><a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></b></div>
+      <div class="fact"><span>Usuarios</span><b>${t.users} (${t.admins} admin)</b></div>
+      <div class="fact"><span>Migrador</span><b>${t.migrator_key_set ? 'Clave del ' + fecha(t.migrator_key_set_at) : 'Sin clave'}</b></div>
+      <div class="fact"><span>Última sincronización</span><b>${sync}</b></div>
+      <div class="fact"><span>Esquema</span><b>${esc(t.schema_name)}</b></div>
+    </div>
+    <div class="actions">
+      <button class="soft sm" data-act="copy-url">Copiar enlace</button>
+      <button class="soft sm" data-act="users">${ab === 'users' ? 'Ocultar usuarios' : 'Usuarios'}</button>
+      <button class="soft sm" data-act="edit">${ab === 'edit' ? 'Cancelar edición' : 'Editar'}</button>
+      <button class="soft sm" data-act="key">Generar clave del migrador</button>
+    </div>
+    <div class="slot"></div>
+  </div>`
+}
+
+function pintar() {
+  $('#tenants').innerHTML = tenants.length ? tenants.map(tarjeta).join('') : '<div class="card muted">Aún no hay empresas.</div>'
+  for (const t of tenants) if (abiertos[t.id] === 'users') cargarUsuarios(t)
+    else if (abiertos[t.id] === 'edit') formEditar(t)
+}
+
+async function cargar() {
+  try {
+    const me = await api('/api/admin/me')
+    frontend = me.frontend_url
+    $('#quien').textContent = `Superadministrador: ${me.username}`
+    $('#url-backend').textContent = location.origin
+    tenants = await api('/api/admin/tenants')
+    pintar()
+    const log = await api('/api/admin/log')
+    $('#log').innerHTML = log.map((x) => `<li>${fecha(x.at)} · ${esc(x.by)} · ${esc(x.value)}</li>`).join('') || '<li>Sin movimientos</li>'
+    $('#login').classList.add('hidden'); $('#panel').classList.remove('hidden')
+  } catch (e) { show('#login-msg', 'err', e.message) }
+}
+
+function salir() {
+  token = null; sessionStorage.removeItem('platform_token')
+  $('#panel').classList.add('hidden'); $('#login').classList.remove('hidden')
+  $('#tenants').innerHTML = ''  // ninguna clave queda en pantalla
+}
+
+$('#login').onsubmit = async (e) => {
+  e.preventDefault(); show('#login-msg', '', '')
+  const r = await fetch('/api/admin/login', { method: 'POST', body: new URLSearchParams(new FormData(e.target)) })
+  const data = await r.json().catch(() => ({}))
+  if (!r.ok) return show('#login-msg', 'err', data.detail || 'No se pudo ingresar')
+  token = data.access_token; sessionStorage.setItem('platform_token', token)
+  e.target.reset(); cargar()
+}
+$('#salir').onclick = salir
+$('#copiar-url').onclick = (e) => copiar(location.origin, e.target)
+$('#btn-nueva').onclick = () => $('#nueva').classList.toggle('hidden')
+
+function mostrarClave(slot, t, key) {
+  slot.innerHTML = `<div class="panel">
+    <b>Clave del migrador de ${esc(t.name)}</b>
+    <p class="muted" style="margin:4px 0 0">Cópiela ahora: <b>no se vuelve a mostrar</b>. Péguela en el migrador (http://127.0.0.1:8790 → Base de datos → API key).
+      La clave anterior ya no funciona.</p>
+    <div class="keybox"><code>${esc(key)}</code><button class="soft sm" data-act="copy-key">Copiar</button><button class="soft sm" data-act="close">Listo</button></div>
+  </div>`
+  $('[data-act=copy-key]', slot).onclick = (e) => copiar(key, e.target)
+  $('[data-act=close]', slot).onclick = () => { slot.innerHTML = '' }
+}
+
+// Igual que el backend: minúsculas, sin tildes, espacios y símbolos como _ (esquema) o - (código)
+const limpiar = (v, sep) => v.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  .replace(/[^a-z0-9]+/g, sep).split(sep).filter(Boolean).join(sep)
+let codigoTocado = false
+$('#nueva').code.oninput = () => { codigoTocado = true }
+$('#nueva').name.oninput = (e) => {
+  const v = e.target.value
+  let esquema = limpiar(v, '_')
+  if (/^[0-9]/.test(esquema)) esquema = 'e_' + esquema
+  $('#nueva-esquema').innerHTML = esquema ? `Esquema en la base de datos: <b>${esc(esquema.slice(0, 63))}</b>` : ''
+  if (!codigoTocado) $('#nueva').code.value = limpiar(v, '-').slice(0, 40)
+}
+
+$('#nueva').onsubmit = async (e) => {
+  e.preventDefault(); show('#nueva-msg', '', '')
+  const body = Object.fromEntries(new FormData(e.target))
+  body.is_demo = !!body.is_demo
+  body.code = body.code.trim().toLowerCase()
+  $('#btn-crear').disabled = true
+  try {
+    const r = await api('/api/admin/tenants', { method: 'POST', json: body })
+    e.target.reset(); e.target.classList.add('hidden'); codigoTocado = false; $('#nueva-esquema').innerHTML = ''
+    tenants = await api('/api/admin/tenants'); pintar()
+    const card = $(`[data-id="${r.tenant.id}"]`)
+    mostrarClave($('.slot', card), r.tenant, r.migrator_key)
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  } catch (err) { show('#nueva-msg', 'err', err.message) } finally { $('#btn-crear').disabled = false }
+}
+
+$('#tenants').onclick = async (e) => {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return
+  const card = e.target.closest('[data-id]'); const id = +card.dataset.id
+  const t = tenants.find((x) => x.id === id); const slot = $('.slot', card)
+  const act = btn.dataset.act
+  if (act === 'copy-url') return copiar(`${frontend}/${t.code}`, btn)
+  if (act === 'key') {
+    const aviso = t.migrator_key_set ? '\n\nLa clave actual dejará de funcionar: habrá que pegar la nueva en el migrador.' : ''
+    if (!confirm(`¿Generar una clave nueva del migrador para ${t.name}?${aviso}`)) return
+    try {
+      const r = await api(`/api/admin/tenants/${id}/migrator-key`, { method: 'POST' })
+      delete abiertos[id]
+      tenants = await api('/api/admin/tenants'); pintar()
+      mostrarClave($('.slot', $(`[data-id="${id}"]`)), t, r.migrator_key)
+    } catch (err) { show(slot, 'err', err.message) }
+    return
+  }
+  if (act === 'users' || act === 'edit') {
+    abiertos[id] = abiertos[id] === act ? undefined : act
+    pintar()
+  }
+}
+
+function formEditar(t) {
+  const slot = $('.slot', $(`[data-id="${t.id}"]`))
+  slot.innerHTML = `<form class="panel">
+    <div class="grid2">
+      <label>Nombre <input name="name" required minlength="2" value="${esc(t.name)}"></label>
+      <label>Código (cambia el enlace) <input name="code" required value="${esc(t.code)}"></label>
+    </div>
+    <label class="chk"><input type="checkbox" name="is_active" ${t.is_active ? 'checked' : ''}> Activa (si se desactiva nadie entra y el migrador se detiene)</label>
+    <label class="chk"><input type="checkbox" name="is_demo" ${t.is_demo ? 'checked' : ''}> Empresa de demostración</label>
+    <button>Guardar</button><div class="m"></div></form>`
+  $('form', slot).onsubmit = async (e) => {
+    e.preventDefault()
+    const f = new FormData(e.target)
+    const body = { name: f.get('name'), code: f.get('code').trim().toLowerCase(), is_active: f.has('is_active'), is_demo: f.has('is_demo') }
+    if (t.is_active && !body.is_active && !confirm(`¿Desactivar ${t.name}? Sus usuarios y su migrador dejan de funcionar.`)) return
+    try {
+      await api(`/api/admin/tenants/${t.id}`, { method: 'PATCH', json: body })
+      delete abiertos[t.id]
+      cargar()
+    } catch (err) { show($('.m', slot), 'err', err.message) }
+  }
+}
+
+async function cargarUsuarios(t) {
+  const slot = $('.slot', $(`[data-id="${t.id}"]`))
+  slot.innerHTML = '<div class="panel muted">Cargando usuarios…</div>'
+  try {
+    const users = await api(`/api/admin/tenants/${t.id}/users`)
+    slot.innerHTML = `<div class="panel">
+      <table><thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th></th></tr></thead><tbody>
+      ${users.map((u) => `<tr data-uid="${u.id}" data-u="${esc(u.username)}">
+        <td><b>${esc(u.username)}</b>${u.full_name ? `<br><span class="muted">${esc(u.full_name)}</span>` : ''}</td>
+        <td>${u.is_admin ? 'Administrador' : 'Usuario'}</td>
+        <td>${u.is_active ? 'Activo' : 'Inactivo'}</td>
+        <td class="r"><button class="soft sm" data-u-act="pass">Cambiar clave</button>
+          <button class="soft sm" data-u-act="toggle" data-v="${u.is_active ? 0 : 1}">${u.is_active ? 'Desactivar' : 'Activar'}</button></td>
+      </tr>`).join('')}
+      </tbody></table>
+      <form style="margin-top:14px">
+        <b>Nuevo usuario</b>
+        <div class="grid2" style="margin-top:10px">
+          <label>Usuario <input name="username" required minlength="3" autocomplete="off"></label>
+          <label>Contraseña <input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+          <label>Nombre completo <input name="full_name"></label>
+          <label class="chk" style="align-self:end"><input type="checkbox" name="is_admin"> Administrador</label>
+        </div>
+        <button>Crear usuario</button><div class="m"></div>
+      </form></div>`
+    $('form', slot).onsubmit = async (e) => {
+      e.preventDefault()
+      const body = Object.fromEntries(new FormData(e.target)); body.is_admin = !!body.is_admin
+      try { await api(`/api/admin/tenants/${t.id}/users`, { method: 'POST', json: body }); reloadTenant(t.id) }
+      catch (err) { show($('.m', slot), 'err', err.message) }
+    }
+    slot.querySelectorAll('[data-u-act]').forEach((b) => b.onclick = async () => {
+      const tr = b.closest('tr'); const uid = tr.dataset.uid; const uname = tr.dataset.u
+      let body
+      if (b.dataset.uAct === 'pass') {
+        const p = prompt(`Nueva contraseña para ${uname} (mínimo 8 caracteres):`); if (!p) return
+        body = { password: p }
+      } else {
+        const activar = b.dataset.v === '1'
+        if (!activar && !confirm(`¿Desactivar a ${uname}?`)) return
+        body = { is_active: activar }
+      }
+      try { await api(`/api/admin/tenants/${t.id}/users/${uid}`, { method: 'PATCH', json: body }); reloadTenant(t.id, 'Cambio guardado') }
+      catch (err) { alert(err.message) }
+    })
+  } catch (err) { show(slot, 'err', err.message) }
+}
+
+async function reloadTenant(id) {
+  tenants = await api('/api/admin/tenants'); pintar()
+}
+
+if (token) cargar()
+</script>
+</body>
+</html>
