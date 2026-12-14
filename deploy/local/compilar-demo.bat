@@ -5,10 +5,11 @@ setlocal EnableExtensions
 ::
 ::  Deja build\FacturacionWebDemo\ y build\FacturacionWebDemo-AAAAMMDD.zip con:
 ::     instalar.bat / desinstalar.bat / LEEME.txt
-::     FacturacionWeb.exe   lanzador (inicia la base y el servidor y abre el navegador)
+::     FacturacionWeb.exe   lanzador (abre el navegador; inicia los servicios si estan detenidos)
 ::     app\                 FacturacionWebBackend.exe + _internal\ + web\
 ::     pgsql\               PostgreSQL portatil (bin, lib, share) de este equipo
-::     opcional\            migrador-instalar.zip (si existe)
+::     opcional\            MigradorSAI-AAAAMMDD.zip (migrador de SAI)
+::  Y aparte build\MigradorSAI-AAAAMMDD.zip: el servicio que sincroniza con SAI.
 ::  Requiere aqui: lo de deploy\windows\compilar.bat (Python 64 bits, Node.js) y
 ::  PostgreSQL instalado (se copian sus binarios). Otro PostgreSQL:  set PGHOME=C:\ruta
 :: ============================================================================
@@ -49,11 +50,11 @@ for %%d in (bin lib share) do (
 if exist "%PGHOME%\server_license.txt" copy /y "%PGHOME%\server_license.txt" "%OUT%\pgsql\LICENCIA-PostgreSQL.txt" >nul
 copy /y "%BUILD%\lanzador\FacturacionWeb.exe" "%OUT%\" >nul || goto :error
 for %%f in (instalar.bat desinstalar.bat LEEME.txt) do copy /y "%~dp0%%f" "%OUT%\" >nul || goto :error
-if exist "%ROOT%\migrador\migrador-instalar.zip" (
-    mkdir "%OUT%\opcional" 2>nul
-    copy /y "%ROOT%\migrador\migrador-instalar.zip" "%OUT%\opcional\" >nul
-)
 for /f %%d in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd"') do set "FECHA=%%d"
+:: Migrador de SAI (servicio aparte, va en el equipo que tiene SAI): MigradorSAI.exe, sin Python
+call "%ROOT%\migrador\compilar.bat" >"%BUILD%\compilar-migrador.log" 2>&1 || ( echo ERROR: revise %BUILD%\compilar-migrador.log & goto :error )
+mkdir "%OUT%\opcional" 2>nul
+copy /y "%BUILD%\MigradorSAI-%FECHA%.zip" "%OUT%\opcional\" >nul || goto :error
 set "ZIP=%BUILD%\FacturacionWebDemo-%FECHA%.zip"
 if exist "%ZIP%" del /q "%ZIP%"
 powershell -NoProfile -Command "Compress-Archive -Path '%OUT%\*' -DestinationPath '%ZIP%'" || goto :error
@@ -62,6 +63,8 @@ echo.
 echo ============================================================================
 echo  Instalador local listo:
 echo    %ZIP%
+echo  Migrador de SAI (servicio aparte):
+echo    %BUILD%\MigradorSAI-%FECHA%.zip
 echo  En el equipo de la demostracion: descomprimir y doble clic en instalar.bat
 echo ============================================================================
 exit /b 0

@@ -8,9 +8,11 @@ import copy
 import json
 import logging
 import os
+import sys
 import threading
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# Carpeta de config.json, migrador.db, ui\ y fbclient.dll: la del .exe compilado (PyInstaller) o la de este archivo
+BASE_DIR = os.path.dirname(sys.executable if getattr(sys, "frozen", False) else os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 
 logger = logging.getLogger("migrador")

@@ -1,14 +1,16 @@
 """FacturacionWeb.exe: lanzador de la instalación local (demostración).
 
-Doble clic: inicia PostgreSQL portátil (pgsql\\, datos en data\\) y el backend
+Modo servicio (lanzador.cfg: modo=servicio, lo deja instalar.bat): la base (FacturacionWebDB) y el
+servidor (FacturacionWebBackend) son servicios de Windows que arrancan solos con el equipo; el
+lanzador solo abre el navegador y, si están detenidos, los inicia (pide permisos de Administrador).
+
+Modo portátil (sin servicios): inicia PostgreSQL (pgsql\\, datos en data\\) y el backend
 (app\\FacturacionWebBackend.exe consola) sin ventanas, espera a que responda y abre el navegador.
-Si ya están corriendo solo abre el navegador.
 
     FacturacionWeb.exe            iniciar y abrir
     FacturacionWeb.exe --detener  detener el backend y PostgreSQL (--silencioso: sin mensaje)
 
-Todo corre con el usuario de Windows (sin servicios ni permisos de Administrador). La
-configuración la deja instalar.bat en lanzador.cfg (puerto web, puerto de la base y empresa).
+La configuración la deja instalar.bat en lanzador.cfg (modo, puerto web, puerto de la base y empresa).
 """
 import ctypes
 import os
@@ -30,6 +32,7 @@ APP = os.path.join(BASE, "app")
 LOGS = os.path.join(BASE, "logs")
 BACKEND = os.path.join(APP, "FacturacionWebBackend.exe")
 PIDFILE = os.path.join(LOGS, "backend.pid")
+SVC_DB, SVC_WEB = "FacturacionWebDB", "FacturacionWebBackend"
 
 
 def message(text: str, error: bool = False) -> None:
@@ -63,6 +66,50 @@ def web_up(port: str) -> bool:
             return r.status == 200
     except OSError:
         return False
+
+
+def elevated(command: str) -> None:
+    """Ejecuta un comando de cmd como Administrador (Windows pide confirmación), sin ventana."""
+    ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f"/c {command}", None, 0)
+
+
+def wait_web(port: str, up: bool, seconds: int) -> bool:
+    for _ in range(seconds):
+        if web_up(port) == up:
+            return True
+        time.sleep(1)
+    return web_up(port) == up
+
+
+def open_browser(cfg: dict) -> None:
+    empresa = cfg.get("empresa", "").strip()
+    port = cfg["web_port"]
+    webbrowser.open(f"http://127.0.0.1:{port}/{empresa}" if empresa else f"http://127.0.0.1:{port}/")
+
+
+def start_services(cfg: dict) -> None:
+    port = cfg["web_port"]
+    if not web_up(port):
+        # Arrancan solos con el equipo; si están detenidos se inician (sin permisos sc falla y se pide)
+        for svc in (SVC_DB, SVC_WEB):
+            run(["sc", "start", svc])
+        if not wait_web(port, True, 15):
+            elevated(f"net start {SVC_DB} & net start {SVC_WEB}")
+            if not wait_web(port, True, 90):
+                message(f"El servicio de Facturación Web no responde en el puerto {port}.\n\n"
+                        f"Reinicie el equipo o revise {APP}\\logs\\backend.log", error=True)
+                sys.exit(1)
+    open_browser(cfg)
+
+
+def stop_services(cfg: dict, quiet: bool) -> None:
+    elevated(f"net stop {SVC_WEB} & net stop {SVC_DB}")
+    if not quiet:
+        if wait_web(cfg["web_port"], False, 30):
+            message("Facturación Web detenida. Vuelve a iniciarse sola al encender el equipo "
+                    "o con el acceso directo \"Facturacion Web\".")
+        else:
+            message("No se detuvo (¿canceló el permiso de Administrador?).", error=True)
 
 
 def start(cfg: dict) -> None:
@@ -105,8 +152,7 @@ def start(cfg: dict) -> None:
                     f"y {APP}\\logs\\backend.log", error=True)
             sys.exit(1)
 
-    empresa = cfg.get("empresa", "").strip()
-    webbrowser.open(f"http://127.0.0.1:{port}/{empresa}" if empresa else f"http://127.0.0.1:{port}/")
+    open_browser(cfg)
 
 
 def stop(quiet: bool = False) -> None:
@@ -128,7 +174,10 @@ def stop(quiet: bool = False) -> None:
 
 
 if __name__ == "__main__":
+    cfg = config()
+    servicio = cfg.get("modo") == "servicio"
+    quiet = "--silencioso" in sys.argv[1:]
     if "--detener" in sys.argv[1:]:
-        stop(quiet="--silencioso" in sys.argv[1:])
+        stop_services(cfg, quiet) if servicio else stop(quiet)
     else:
-        start(config())
+        start_services(cfg) if servicio else start(cfg)

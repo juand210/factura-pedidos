@@ -5,6 +5,9 @@
   python servicio.py simular     -> un ciclo sin grabar facturas en Firebird
   python servicio.py install|start|stop|remove   -> servicio de Windows (instalar.bat lo hace)
 
+Compilado (MigradorSAI.exe, ver compilar.bat): los mismos comandos sin Python instalado,
+p. ej.  MigradorSAI.exe consola  /  MigradorSAI.exe --startup auto install
+
 El servicio se registra con el python.exe base y este script (no con pythonservice.exe),
 y agrega las librerías del entorno virtual .venv: así funciona aunque Python esté
 instalado solo para un usuario y sin depender del lanzador del venv.
@@ -13,7 +16,8 @@ import os
 import site
 import sys
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+FROZEN = getattr(sys, "frozen", False)  # MigradorSAI.exe (PyInstaller): Python y librerías van adentro
+BASE_DIR = os.path.dirname(sys.executable if FROZEN else os.path.abspath(__file__))
 _VENV_SITE = os.path.join(BASE_DIR, ".venv", "Lib", "site-packages")
 if os.path.isdir(_VENV_SITE):
     site.addsitedir(_VENV_SITE)  # procesa pywin32.pth (DLLs de pywin32)
@@ -77,10 +81,13 @@ try:
         _svc_name_ = SERVICE_NAME
         _svc_display_name_ = DISPLAY_NAME
         _svc_description_ = DESCRIPTION
-        # El SCM ejecuta: <python.exe base> "<este archivo>"
-        _exe_name_ = getattr(sys, "_base_executable", sys.executable)
-        # -s: ignora las librerías del perfil de usuario; solo las de .venv
-        _exe_args_ = f'-s "{os.path.abspath(__file__)}"'
+        if FROZEN:  # el .exe se registra a sí mismo
+            _exe_name_ = sys.executable
+        else:
+            # El SCM ejecuta: <python.exe base> "<este archivo>"
+            _exe_name_ = getattr(sys, "_base_executable", sys.executable)
+            # -s: ignora las librerías del perfil de usuario; solo las de .venv
+            _exe_args_ = f'-s "{os.path.abspath(__file__)}"'
 
         def __init__(self, args):
             super().__init__(args)

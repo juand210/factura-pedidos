@@ -122,3 +122,14 @@ verificada campo por campo contra facturas nativas):
 | `auditoria.py` | Log de auditoría (`migrador.db`, SQLite) |
 | `config.py` | `config.json` (claves cifradas con DPAPI) |
 | `migrador.log` | Log técnico (rotativo, 5 × 5 MB) |
+
+## Paquete compilado (sin Python)
+
+`compilar.bat` (equipo de desarrollo) deja `build\MigradorSAI-AAAAMMDD.zip` con
+`MigradorSAI.exe`, que lleva Python, `fdb` y `pywin32` adentro. En el equipo con SAI:
+
+1. Descomprimir en `C:\` (queda `C:\MigradorSAI`) y doble clic en `instalar.bat`
+   (pide permisos de Administrador). Queda el servicio `MigradorFacturasSAI` con arranque automático.
+2. Configurarlo en `http://127.0.0.1:8790`.
+
+`consola.bat` lo ejecuta en una ventana para pruebas (`MigradorSAI.exe consola`).
