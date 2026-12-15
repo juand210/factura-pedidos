@@ -69,11 +69,13 @@ class NubeClient:
     def stock(self, rows: list[dict]) -> dict:
         """Existencias [{code, stock}] (solo las que cambiaron), en lotes."""
         total = {"received": 0, "updated": 0, "not_found": 0}
+        missing = []  # códigos que la web aún no tiene
         for i in range(0, len(rows), 2000):
             res = self._request("POST", "/stock", {"items": rows[i:i + 2000]})
             for k in total:
                 total[k] += res.get(k, 0)
-        return total
+            missing += res.get("missing") or []
+        return {**total, "missing": missing}
 
     def pending_invoices(self, limit: int = 20, after_id: int = 0) -> list[dict]:
         return self._request("GET", "/invoices/pending", params={"limit": limit, "after_id": after_id})

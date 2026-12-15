@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
-import { useAuth } from '../auth'
-import DocInfo, { LineWarehouse, useSelectedDocType, PricePicker, defaultWarehouse, priceFor, useDocOptions, userPriceList } from '../components/DocOptions'
+import { useFreshUser } from '../auth'
+import DocInfo, { LineWarehouse, PricePicker, defaultWarehouse, priceFor, useDocOptions, userPriceList } from '../components/DocOptions'
 import SearchSelect from '../components/SearchSelect'
 import { CreditLimit, StockTag, expandByWarehouse, lineStock } from '../components/ItemStock'
 import {
@@ -56,7 +56,6 @@ const newPart = (methodId, amount = '', auto = false) => ({
 })
 
 const fetchThirdParties = (search) => api('/third-parties', { params: { search, limit: 20 } })
-const fetchItems = (search) => api('/items', { params: { search, limit: 20 } }).then(expandByWarehouse)
 const tpLabel = (t) => `${t.identification} · ${t.name}`
 const itemLabel = (i) => `${i.code} · ${i.name}`
 // Existencias en la lista del buscador (solo ítems de inventario, una opción por bodega)
@@ -101,13 +100,14 @@ export default function InvoiceForm() {
   const [dueDate, setDueDate] = useState('')
   const [notes, setNotes] = useState('')
   const [lines, setLines] = useState([emptyLine()])
-  const { user: me } = useAuth()
+  const me = useFreshUser()
   const docOptions = useDocOptions('invoice')
-  // Tipo elegido en el listado (nuevo documento); al editar, el que tiene guardado
-  const selectedType = useSelectedDocType('invoice').selected
+  const fetchItems = (search) => api('/items', { params: { search, limit: 50, in_stock: true } })
+    .then((rows) => expandByWarehouse(rows, defaultWarehouse(me, docOptions)))
   // Salen del usuario (Usuarios) y de su usuario de facturación de SAI; no se cambian en la factura.
   // Al editar se conservan los que tiene guardados la factura.
-  const [docType, setDocType] = useState('')     // '' = PREFIJO del usuario de facturación
+  // El tipo de factura no se elige: es el PREFIJO del usuario de facturación (lo asigna el servidor)
+  const [docType, setDocType] = useState('')     // solo al editar: el que tiene guardado
   const [warehouse, setWarehouse] = useState('') // '' = la del pedido / la del usuario de facturación
   const [parts, setParts] = useState([])     // formas de pago elegidas, cada una con su valor
   const [methods, setMethods] = useState([])
@@ -348,7 +348,6 @@ export default function InvoiceForm() {
       due_date: dueDate || null,
       notes: notes.trim() || null,
       order_id: order?.id ?? null,
-      doc_type: (editing ? docType : selectedType) || null,
       warehouse: warehouse || null,
       details: valid.map((l) => ({
         item_id: l.item.id,
@@ -396,7 +395,7 @@ export default function InvoiceForm() {
         subtitle={editing ? 'Modifica el cliente, los ítems o registra pagos' : wizard ? 'Factura en 3 pasos: cliente, ítems y pagos' : 'Completa los datos, agrega los ítems y registra los pagos'}
       />
 
-      <DocInfo kind="invoice" options={docOptions} user={me} docType={editing ? docType : selectedType} />
+      <DocInfo kind="invoice" options={docOptions} user={me} docType={docType} />
 
       {locked && <div className="alert alert-warn"><IconAlert width={18} height={18} /> {locked}</div>}
 

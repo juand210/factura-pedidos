@@ -461,7 +461,7 @@ input[type='date'] { min-width: 0; }
 .search-select li { display: flex; align-items: baseline; gap: 10px; padding: 9px 12px; border-radius: 9px; cursor: pointer; color: var(--text); font-size: .88rem; }
 .search-select .opt-text { flex: 1; min-width: 0; }
 .opt-stock { flex: none; font-size: .8rem; font-weight: 700; color: var(--success); font-variant-numeric: tabular-nums; }
-.opt-stock.empty { color: var(--warn); }
+.opt-stock.none { color: var(--warn); }
 .search-select li.active, .search-select li:hover { background: var(--option-active); color: var(--primary-text); }
 .search-select li.muted { color: var(--muted); cursor: default; background: none; }
 

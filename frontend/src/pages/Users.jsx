@@ -90,7 +90,7 @@ function UserDialog({ user, salesmen, warehouses, billingUsers, onClose, onSaved
           <label className="field span-2">
             <span>Usuario de facturación (FATIPDOC)</span>
             <select value={f.sai_user} onChange={(e) => set('sai_user')(e.target.value)}>
-              <option value="">El del tipo de documento</option>
+              <option value="">Sin asignar (usa el tipo de la configuración)</option>
               {f.sai_user && !billingUsers.some((b) => b.code === f.sai_user) && <option value={f.sai_user}>{f.sai_user} (no está en SAI)</option>}
               {billingUsers.map((b) => (
                 <option key={b.code} value={b.code}>
@@ -99,7 +99,7 @@ function UserDialog({ user, salesmen, warehouses, billingUsers, onClose, onSaved
                 </option>
               ))}
             </select>
-            <small className="muted">Con este usuario se graban en SAI sus facturas y pedidos; sus tipos de documento quedan por defecto.</small>
+            <small className="muted">Con este usuario se graban en SAI sus facturas y pedidos. Sus facturas salen siempre con el tipo de factura de este usuario; el tipo de pedido sí se puede elegir.</small>
           </label>
         </div>
 

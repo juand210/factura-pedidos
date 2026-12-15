@@ -305,16 +305,18 @@ def sync_stock(batch: StockBatch, db: Session = Depends(get_sync_db)):
     """Existencias de SAI (SUM(ITEMACT.QTY) por ítem). Solo llegan los ítems que cambiaron."""
     stocks = {s.code.strip(): s for s in batch.items}
     now = datetime.now(timezone.utc)
-    updated = 0
+    found = set()
     for item in db.scalars(select(Item).where(Item.code.in_(list(stocks)))):
         s = stocks[item.code]
         item.stock = s.stock
         if s.warehouses is not None:
             item.stock_by_warehouse = {k.strip(): float(v) for k, v in s.warehouses.items() if k.strip()}
         item.stock_updated_at = now
-        updated += 1
+        found.add(item.code)
     db.commit()
-    return {"received": len(stocks), "updated": updated, "not_found": len(stocks) - updated}
+    # missing: ítems que aún no están en la web; el migrador los vuelve a enviar cuando suba el catálogo
+    missing = sorted(set(stocks) - found)
+    return {"received": len(stocks), "updated": len(found), "not_found": len(missing), "missing": missing}
 
 
 @router.post("/payment-methods", response_model=UpsertResult)

@@ -53,7 +53,7 @@ class InvoiceIn(BaseModel):
     credits: list[CreditPartIn] = Field(default_factory=list, max_length=20)
     # Pedido de la web (ya sincronizado con SAI) que se factura
     order_id: int | None = None
-    doc_type: str | None = Field(None, max_length=5)    # tipo de factura de SAI (TIPO = 'FA'); vacío = el por defecto
+    doc_type: str | None = Field(None, max_length=5)    # se ignora: el tipo sale del usuario de facturación de SAI
     warehouse: str | None = Field(None, max_length=10)  # bodega; vacío = la del pedido o la del tipo
 
     @model_validator(mode="after")

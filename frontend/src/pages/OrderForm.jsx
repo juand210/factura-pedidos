@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import { useAuth } from '../auth'
+import { useFreshUser } from '../auth'
 import DocInfo, { LineWarehouse, useSelectedDocType, PricePicker, defaultWarehouse, priceFor, useDocOptions, userPriceList } from '../components/DocOptions'
 import SearchSelect from '../components/SearchSelect'
 import { CreditLimit, StockTag, expandByWarehouse, lineStock } from '../components/ItemStock'
@@ -120,7 +120,7 @@ export default function OrderForm() {
   const [methods, setMethods] = useState([])
   const [methodId, setMethodId] = useState(null)
   const [lines, setLines] = useState([emptyLine()])
-  const { user: me } = useAuth()
+  const me = useFreshUser()
   const docOptions = useDocOptions('order')
   // Tipo elegido en el listado (nuevo documento); al editar, el que tiene guardado
   const selectedType = useSelectedDocType('order').selected
@@ -201,7 +201,8 @@ export default function OrderForm() {
     if (thirdParty && tp.id !== thirdParty.id && lines.some((l) => l.item)) setLines([emptyLine()])
     setThirdParty(tp)
   }
-  const fetchItems = (search) => api('/order-items', { params: { third_party_id: thirdParty?.id, search, limit: 20, price_list: priceList || undefined } }).then(expandByWarehouse)
+  const fetchItems = (search) => api('/order-items', { params: { third_party_id: thirdParty?.id, search, limit: 50, price_list: priceList || undefined } })
+    .then((rows) => expandByWarehouse(rows, defaultWarehouse(me, docOptions)))
 
   const updateLine = (key, patch) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)))
   const removeLine = (key) => setLines((ls) => (ls.length > 1 ? ls.filter((l) => l.key !== key) : [emptyLine()]))

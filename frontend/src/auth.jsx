@@ -29,7 +29,17 @@ export function AuthProvider({ children }) {
     setUser(await api('/auth/me'))
   }
 
-  return <AuthContext.Provider value={{ user, loading, login, logout }}>{children}</AuthContext.Provider>
+  // Vuelve a leer el usuario: su bodega, lista de precios o usuario de SAI pudieron cambiar en Usuarios
+  const refresh = useCallback(() => api('/auth/me').then(setUser).catch(() => {}), [])
+
+  return <AuthContext.Provider value={{ user, loading, login, logout, refresh }}>{children}</AuthContext.Provider>
 }
 
 export const useAuth = () => useContext(AuthContext)
+
+/** Usuario en sesión con su configuración al día (se vuelve a leer al abrir el formulario) */
+export function useFreshUser() {
+  const { user, refresh } = useAuth()
+  useEffect(() => { refresh() }, [refresh])
+  return user
+}

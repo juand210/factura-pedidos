@@ -11,7 +11,12 @@ from api_nube import NubeClient
 from firebird import text
 
 DIR = "firebird->nube"
-ESTADO = "existencias_enviadas"
+# "_v2": las versiones anteriores marcaban como enviados ítems que la web no tenía; con otra clave se reenvía todo una vez
+ESTADO = "existencias_enviadas_v2"
+
+# Ítems que la web aún no tiene (destino -> {código: saldo}): se reintentan en el ciclo completo, después
+# de subir el catálogo, y no en cada revisión rápida.
+_sin_item: dict[str, dict] = {}
 
 
 def leer_existencias(cur, m: dict) -> dict[str, dict]:
@@ -53,12 +58,21 @@ def sincronizar(fb_conn, nube: NubeClient, m: dict, ciclo_id=None, forzar: bool 
         anterior = {} if forzar else json.loads(auditoria.get_estado(f"{ESTADO}:{destino}") or "{}")
     except ValueError:
         anterior = {}
-    cambios = [{"code": code, **e} for code, e in actual.items() if anterior.get(code) != e]
+    en_ciclo = ciclo_id is not None
+    espera = {} if en_ciclo else _sin_item.get(destino, {})
+    cambios = [{"code": code, **e} for code, e in actual.items() if anterior.get(code) != e and code not in espera]
     if not cambios:
         return {"leidos": len(actual), "enviados": 0, "no_encontrados": 0}
 
     res = nube.stock(cambios)
-    auditoria.set_estado(f"{ESTADO}:{destino}", json.dumps(actual))
+    # Un ítem recién creado en SAI puede no estar todavía en la web: no se marca como enviado, para repetirlo
+    faltan = set(res.get("missing") or [])
+    nuevos_sin_item = {c: actual[c] for c in faltan if c in actual}
+    _sin_item[destino] = nuevos_sin_item if en_ciclo else {**espera, **nuevos_sin_item}
+    auditoria.set_estado(f"{ESTADO}:{destino}", json.dumps({c: e for c, e in actual.items() if c not in _sin_item[destino]}))
+    cambios = [c for c in cambios if c["code"] not in faltan]
+    if not cambios:
+        return {"leidos": len(actual), "enviados": 0, "no_encontrados": len(faltan)}
     if anterior:  # el primer envío completo no se detalla
         muestra = ", ".join(f"{c['code']}={c['stock']:g}" for c in cambios[:8])  # total de todas las bodegas
         mas = f" y {len(cambios) - 8} más" if len(cambios) > 8 else ""

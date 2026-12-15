@@ -3,8 +3,10 @@ import { money, num } from '../format'
 
 // Existencias por bodega (SUM(ITEMACT.QTY) por LOCATION en SAI, las trae el migrador).
 // En el buscador un ítem de inventario sale una vez por cada bodega con existencias; al elegirlo
-// la línea queda con esa bodega.
-export function expandByWarehouse(items) {
+// la línea queda con esa bodega. Primero sale la bodega por defecto del usuario (preferred).
+// Las bodegas en 0 no salen; al facturar, /items?in_stock ya excluye los
+// ítems sin existencias (en pedidos sí se pueden pedir y salen con 0).
+export function expandByWarehouse(items, preferred = '') {
   const out = []
   for (const item of items) {
     const sbw = item.stock_by_warehouse
@@ -12,7 +14,8 @@ export function expandByWarehouse(items) {
       out.push(item)
       continue
     }
-    const whs = Object.entries(sbw).filter(([, q]) => Number(q) > 0).sort(([a], [b]) => a.localeCompare(b))
+    const whs = Object.entries(sbw).filter(([, q]) => Number(q) > 0)
+      .sort(([a], [b]) => (b === preferred) - (a === preferred) || a.localeCompare(b))
     if (whs.length === 0) {
       out.push({ ...item, key: `${item.id}@`, wh: '', wh_stock: 0 })
       continue
@@ -35,7 +38,7 @@ export function StockTag({ item }) {
   if (!item.is_inventory) return null
   const qty = item.wh !== undefined ? item.wh_stock : Number(item.stock)
   return (
-    <span className={`opt-stock ${qty <= 0 ? 'empty' : ''}`} title={item.wh ? `Existencias en la bodega ${item.wh}` : 'Existencias en SAI'}>
+    <span className={`opt-stock ${qty <= 0 ? 'none' : ''}`} title={item.wh ? `Existencias en la bodega ${item.wh}` : 'Existencias en SAI'}>
       {item.wh ? <span className="opt-wh">Bod. {item.wh}</span> : null}({num(qty)})
     </span>
   )

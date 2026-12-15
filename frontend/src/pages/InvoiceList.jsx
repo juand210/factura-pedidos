@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { DocTypeSelect, useSelectedDocType } from '../components/DocOptions'
 import { IconAlert, IconCalendar, IconChevronRight, IconInvoice, IconPlus, IconSearch, IconTrend, IconWallet, IconX } from '../components/icons'
 import { Avatar, EmptyState, Kpi, PageHeader, Pager, SaiBadge, SkeletonRows, StatusPill } from '../components/ui'
 import { STATUS, fdate, money, moneyCompact } from '../format'
@@ -19,16 +18,12 @@ export default function InvoiceList() {
   const [summary, setSummary] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  // Tipo de documento elegido aquí: filtra el listado y es con el que se crean los nuevos
-  const sel = useSelectedDocType('invoice')
-  const docType = sel.selected
 
   // Listado (con estado y paginación)
   useEffect(() => {
     setLoading(true)
     const t = setTimeout(() => {
-      if (!sel.loaded) return
-      api('/invoices', { params: { search, status, ...dates, doc_type: docType, skip: page * PAGE, limit: PAGE } })
+      api('/invoices', { params: { search, status, ...dates, skip: page * PAGE, limit: PAGE } })
         .then((d) => {
           setData(d)
           setError('')
@@ -37,16 +32,15 @@ export default function InvoiceList() {
         .finally(() => setLoading(false))
     }, 250)
     return () => clearTimeout(t)
-  }, [search, status, dates, page, docType, sel.loaded]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [search, status, dates, page])
 
   // Resumen (mismos filtros, sin estado: alimenta tarjetas y contadores)
   useEffect(() => {
     const t = setTimeout(() => {
-      if (!sel.loaded) return
-      api('/invoices/summary', { params: { search, ...dates, doc_type: docType } }).then(setSummary).catch(() => {})
+      api('/invoices/summary', { params: { search, ...dates } }).then(setSummary).catch(() => {})
     }, 250)
     return () => clearTimeout(t)
-  }, [search, dates, docType, sel.loaded]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [search, dates])
 
   const reset = (fn) => (v) => {
     fn(v)
@@ -63,7 +57,6 @@ export default function InvoiceList() {
         subtitle="Consulta, filtra y gestiona tus facturas de venta"
         actions={
           <div className="list-actions">
-            <DocTypeSelect kind="invoice" sel={sel} />
             <Link className="btn btn-primary hide-mobile" to="/invoices/new">
               <IconPlus width={18} height={18} /> Nueva factura
             </Link>

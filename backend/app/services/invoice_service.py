@@ -330,9 +330,10 @@ def create_invoice(db: Session, data: InvoiceIn, user: User) -> InvoiceHeader:
         status=InvoiceStatus.OPEN.value,
         paid_total=Decimal(0),
         order_id=order.id if order else None,
-        doc_type=order_service.resolve_doc_type(db, data.doc_type, "invoice", user),
+        # Lo fija el usuario de facturación de SAI del usuario web: no se elige en la factura
+        doc_type=order_service.resolve_doc_type(db, None, "invoice", user),
         sai_user=user.sai_user,
-        warehouse=order_service.resolve_warehouse(db, data.warehouse) or (order.warehouse if order else None),
+        warehouse=order_service.resolve_warehouse(db, data.warehouse) or (order.warehouse if order else None) or user.warehouse,
     )
     invoice.details = _build_details(db, data.details)
     _check_stock(db, invoice.details, default_wh=_default_warehouse(db, invoice, user))
@@ -366,9 +367,10 @@ def update_invoice(db: Session, invoice_id: int, data: InvoiceIn, user: User) ->
     invoice.issue_date = data.issue_date
     invoice.due_date = data.due_date
     invoice.notes = data.notes
-    invoice.doc_type = order_service.resolve_doc_type(db, data.doc_type, "invoice", user)
+    # Conserva el tipo con que se creó (su número web lleva ese prefijo)
+    invoice.doc_type = invoice.doc_type or order_service.resolve_doc_type(db, None, "invoice", user)
     invoice.sai_user = invoice.sai_user or user.sai_user
-    invoice.warehouse = order_service.resolve_warehouse(db, data.warehouse) or (order.warehouse if order else None)
+    invoice.warehouse = order_service.resolve_warehouse(db, data.warehouse) or (order.warehouse if order else None) or user.warehouse
     invoice.details.clear()
     db.flush()  # elimina las líneas anteriores antes de insertar las nuevas
     invoice.details.extend(_build_details(db, data.details))

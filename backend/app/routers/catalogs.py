@@ -3,7 +3,7 @@ from datetime import date
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, or_, select
+from sqlalchemy import Numeric, case, cast, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -32,19 +32,40 @@ def _like(value: str) -> str:
     return f"%{escaped}%"
 
 
+def _search_items(stmt, search: str | None):
+    """Filtra por código o nombre: primero el código exacto, luego los que empiezan así y luego el resto."""
+    if not search or not search.strip():
+        return stmt.order_by(Item.name, Item.id)
+    pattern = _like(search)
+    rank = case((func.lower(Item.code) == search.strip().lower(), 0),
+                (Item.code.ilike(pattern[1:], escape="\\"), 1), else_=2)
+    return stmt.where(or_(Item.code.ilike(pattern, escape="\\"), Item.name.ilike(pattern, escape="\\"))
+                      ).order_by(rank, Item.name, Item.id)
+
+
+def _has_stock():
+    """Servicios, o ítems de inventario con existencias en al menos una bodega (o en total, si el
+    migrador todavía no envía el detalle por bodega)."""
+    by_wh = func.json_typeof(Item.stock_by_warehouse) == "object"
+    # json_each_text falla si el JSON no es un objeto (p. ej. null)
+    whs = func.json_each_text(case((by_wh, Item.stock_by_warehouse), else_=None)).table_valued("key", "value")
+    some_wh = select(1).select_from(whs).where(cast(whs.c.value, Numeric) > 0).correlate(Item).exists()
+    return or_(Item.is_inventory.is_(False), case((by_wh, some_wh), else_=Item.stock > 0))
+
+
 @router.get("/items", response_model=list[ItemOut])
 def list_items(
     search: str | None = Query(None, max_length=100),
     active_only: bool = True,
+    in_stock: bool = Query(False, description="Solo servicios e ítems con existencias en alguna bodega"),
     limit: int = Query(50, ge=1, le=500),
     db: Session = Depends(get_db),
 ):
-    stmt = select(Item).order_by(Item.name).limit(limit)
+    stmt = _search_items(select(Item), search).limit(limit)
     if active_only:
         stmt = stmt.where(Item.is_active.is_(True))
-    if search:
-        pattern = _like(search)
-        stmt = stmt.where(or_(Item.code.ilike(pattern, escape="\\"), Item.name.ilike(pattern, escape="\\")))
+    if in_stock:
+        stmt = stmt.where(_has_stock())
     return db.scalars(stmt).all()
 
 
@@ -140,10 +161,7 @@ def list_order_items(
     """Ítems para pedidos con el precio de la lista elegida o la que le corresponde al usuario / cliente."""
     tp = _third_party_or_404(db, third_party_id)
     code = order_price_list(price_list, user, tp)
-    stmt = select(Item).where(Item.is_active.is_(True)).order_by(Item.name).limit(limit)
-    if search:
-        pattern = _like(search)
-        stmt = stmt.where(or_(Item.code.ilike(pattern, escape="\\"), Item.name.ilike(pattern, escape="\\")))
+    stmt = _search_items(select(Item).where(Item.is_active.is_(True)), search).limit(limit)
     out = []
     for item in db.scalars(stmt):
         data = ItemOut.model_validate(item)
