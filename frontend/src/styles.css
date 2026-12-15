@@ -265,6 +265,7 @@ input[type='date'] { min-width: 0; }
 /* ═══════════════════════════ Tarjetas KPI ═══════════════════════════ */
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
 .kpis-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kpis-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .kpi {
   display: flex; align-items: flex-start; gap: 14px;
   padding: 18px; border-radius: var(--radius);
@@ -634,9 +635,9 @@ input[type='date'] { min-width: 0; }
 
 .view-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
 .notes { margin: 0; white-space: pre-wrap; color: var(--text-2); line-height: 1.6; }
-.paid-banner { display: flex; align-items: center; gap: 14px; background: var(--success-soft); border-color: transparent; }
-.paid-banner h2 { margin: 0; font-size: 1rem; }
-.paid-banner p { margin: 2px 0 0; color: var(--muted); font-size: .84rem; }
+
+
+
 
 .method-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 16px; }
 .method {

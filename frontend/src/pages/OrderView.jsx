@@ -253,7 +253,7 @@ export default function OrderView() {
                         <Link to={`/invoices/${inv.id}`}><strong>{inv.number}</strong></Link>
                         <strong className="tl-amount">{money(inv.total)}</strong>
                       </div>
-                      <span className="muted small">{STATUS[inv.status]?.label}{inv.migration_ref ? ` · SAI ${inv.migration_ref}` : ''}</span>
+                      <span className="muted small">{[STATUS[inv.status]?.label, inv.migration_ref && `SAI ${inv.migration_ref}`].filter(Boolean).join(' · ')}</span>
                     </div>
                   </li>
                 ))}

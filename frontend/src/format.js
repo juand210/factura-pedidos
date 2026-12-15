@@ -33,10 +33,8 @@ export function today() {
   return d.toISOString().slice(0, 10)
 }
 
+// El estado de pago (open / partial / paid) no se muestra: el recaudo todavía no hace parte de la web
 export const STATUS = {
-  open: { label: 'Pendiente', cls: 'pill-open' },
-  partial: { label: 'Abonada', cls: 'pill-partial' },
-  paid: { label: 'Pagada', cls: 'pill-paid' },
   cancelled: { label: 'Anulada', cls: 'pill-cancelled' },
 }
 

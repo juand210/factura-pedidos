@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { useConfirm } from '../components/ConfirmDialog'
-import { IconAlert, IconBan, IconBox, IconCalendar, IconCart, IconCheck, IconClock, IconEdit, IconGift, IconNote, IconWallet } from '../components/icons'
+import { IconAlert, IconBan, IconBox, IconCalendar, IconCart, IconClock, IconEdit, IconGift, IconNote, IconWallet } from '../components/icons'
 import { Avatar, EmptyState, MethodIcon, PageHeader, SaiBadge, StatusPill } from '../components/ui'
-import { fdate, money, num, today } from '../format'
+import { fdate, money, num } from '../format'
 
 export default function InvoiceView() {
   const { id } = useParams()
@@ -38,8 +38,16 @@ export default function InvoiceView() {
   const cancelled = invoice.status === 'cancelled'
   const hasPayments = invoice.paid_total > 0
   const inSai = invoice.migration_status === 'migrated'
-  const pct = invoice.total > 0 ? Math.min(100, Math.round((invoice.paid_total / invoice.total) * 100)) : 0
-  const overdue = !cancelled && invoice.balance > 0 && invoice.due_date && invoice.due_date < today()
+  // Formas de pago elegidas al facturar (contado y crédito). Sin saldo ni estado de pago: el recaudo no está en la web
+  const cash = invoice.payments.filter((p) => !p.is_voided)
+  const methods = [
+    ...cash.map((p) => ({ key: `p${p.id}`, name: p.payment_method.name, amount: p.amount, hint: p.reference ? `Contado · Ref. ${p.reference}` : 'Contado' })),
+    ...(invoice.credit_parts?.length
+      ? invoice.credit_parts.map((c) => ({ key: `c${c.method_id}`, name: c.name, amount: c.amount, hint: 'Crédito' }))
+      : invoice.credit_method
+        ? [{ key: 'credit', name: invoice.credit_method.name, amount: invoice.total - cash.reduce((sum, p) => sum + Number(p.amount), 0), hint: 'Crédito' }]
+        : []),
+  ]
 
   return (
     <>
@@ -56,7 +64,7 @@ export default function InvoiceView() {
                 className="btn btn-danger-soft"
                 onClick={() => run(`/invoices/${invoice.id}/cancel`, {
                   title: `¿Anular la factura ${invoice.number}?`,
-                  text: 'La factura quedará anulada y no se podrá modificar ni recibir pagos.',
+                  text: 'La factura quedará anulada y no se podrá modificar.',
                   confirmText: 'Sí, anular',
                   danger: true,
                 })}
@@ -88,12 +96,8 @@ export default function InvoiceView() {
           </div>
           <div className="ih-meta">
             <span><IconCalendar width={16} height={16} /> Emisión <b>{fdate(invoice.issue_date)}</b></span>
-            <span className={overdue ? 'text-danger' : ''}><IconClock width={16} height={16} /> Vence <b>{fdate(invoice.due_date)}</b>{overdue && ' · vencida'}</span>
+            <span><IconClock width={16} height={16} /> Vence <b>{fdate(invoice.due_date)}</b></span>
             <span><IconBox width={16} height={16} /> <b>{invoice.details.length}</b> {invoice.details.length === 1 ? 'ítem' : 'ítems'}</span>
-            {invoice.credit_parts?.length > 0 ? (
-              <span><IconWallet width={16} height={16} /> Crédito: {invoice.credit_parts.map((c, i) => (
-                <span key={c.method_id}>{i > 0 && ', '}<b>{c.name}</b> {money(c.amount)}</span>))}</span>
-            ) : invoice.credit_method && <span><IconWallet width={16} height={16} /> Saldo a <b>{invoice.credit_method.name}</b></span>}
             {invoice.order && (
               <span><IconCart width={16} height={16} /> Pedido <Link to={`/orders/${invoice.order.id}`}><b>{invoice.order.number}</b></Link>{invoice.order.migration_ref ? ` · SAI ${invoice.order.migration_ref}` : ''}</span>
             )}
@@ -102,16 +106,8 @@ export default function InvoiceView() {
           </div>
         </div>
         <div className="ih-right">
-          <span className="ih-label">{cancelled ? 'Total anulado' : 'Saldo pendiente'}</span>
-          <strong className="ih-balance">{money(cancelled ? invoice.total : invoice.balance)}</strong>
-          {!cancelled && (
-            <>
-              <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                <span style={{ width: `${pct}%` }} />
-              </div>
-              <span className="ih-sub">Pagado {money(invoice.paid_total)} de {money(invoice.total)} · {pct}%</span>
-            </>
-          )}
+          <span className="ih-label">{cancelled ? 'Total anulado' : 'Total de la factura'}</span>
+          <strong className="ih-balance">{money(invoice.total)}</strong>
         </div>
       </section>
 
@@ -186,54 +182,24 @@ export default function InvoiceView() {
         </div>
 
         <aside className="view-aside">
-          {/* Los abonos se registran en SAI (recibos de caja): el saldo llega con la cartera de SAI */}
-          {!cancelled && invoice.balance > 0 && (
-            <section className="section">
-              <div className="section-head">
-                <span className="section-icon tone-amber"><IconWallet /></span>
-                <div>
-                  <h2>Saldo pendiente</h2>
-                  <p>{money(invoice.balance)}</p>
-                </div>
-              </div>
-              <p className="muted small">
-                Los pagos y abonos se registran en SAI (recibos de caja). El saldo y el estado de la factura se actualizan solos con la cartera de SAI.
-              </p>
-            </section>
-          )}
-
-          {!cancelled && invoice.balance <= 0 && (
-            <section className="section paid-banner">
-              <span className="section-icon tone-green"><IconCheck /></span>
-              <div><h2>Factura pagada</h2><p>No tiene saldo pendiente.</p></div>
-            </section>
-          )}
-
           <section className="section">
             <div className="section-head">
-              <span className="section-icon"><IconClock /></span>
-              <div><h2>Pagos de contado</h2><p>Los registrados al hacer la factura</p></div>
+              <span className="section-icon"><IconWallet /></span>
+              <div><h2>Formas de pago</h2><p>Las elegidas al hacer la factura</p></div>
             </div>
-            {invoice.payments.length === 0 ? (
-              <EmptyState icon={<IconWallet width={22} height={22} />} title="Sin pagos de contado" text="La factura se hizo a crédito: los abonos se registran en SAI." />
+            {methods.length === 0 ? (
+              <EmptyState icon={<IconWallet width={22} height={22} />} title="Sin forma de pago" />
             ) : (
               <ul className="timeline">
-                {[...invoice.payments].reverse().map((p) => (
-                  <li key={p.id} className={p.is_voided ? 'voided' : ''}>
-                    <span className="tl-icon"><MethodIcon name={p.payment_method.name} /></span>
+                {methods.map((m) => (
+                  <li key={m.key}>
+                    <span className="tl-icon"><MethodIcon name={m.name} /></span>
                     <div className="tl-body">
                       <div className="tl-top">
-                        <strong>{p.payment_method.name}</strong>
-                        <strong className="tl-amount">{money(p.amount)}</strong>
+                        <strong>{m.name}</strong>
+                        <strong className="tl-amount">{money(m.amount)}</strong>
                       </div>
-                      <span className="muted small">
-                        {fdate(p.payment_date)}{p.reference ? ` · Ref. ${p.reference}` : ''}
-                      </span>
-                      {p.is_voided ? (
-                        <span className="pill pill-cancelled tl-pill"><span className="pill-dot" />Anulado</span>
-                      ) : p.migrated_at ? (
-                        <span className="muted small">Registrado en SAI</span>
-                      ) : null}
+                      <span className="muted small">{m.hint}</span>
                     </div>
                   </li>
                 ))}

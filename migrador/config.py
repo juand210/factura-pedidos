@@ -30,7 +30,7 @@ DEFAULTS = {
         "api_key": "",
     },
     "firebird": {
-        "db_path": r"D:\Bases\BINARIO SALUD.FDB",
+        "db_path": "",
         "user": "SYSDBA",
         "password": "",
         "charset": "NONE",

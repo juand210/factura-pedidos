@@ -1,0 +1,8 @@
+{
+  "nube": {
+    "url": "@WEB_URL@"
+  },
+  "web": {
+    "puerto": 8790
+  }
+}

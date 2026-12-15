@@ -1,0 +1,30 @@
+MIGRADOR SAI - INSTALACION EN EL EQUIPO DEL CLIENTE
+===================================================
+
+Va en el equipo donde esta la base de SAI (o uno que siempre este encendido y llegue
+a ella). Windows de 64 bits. No hay que instalar Python ni nada mas.
+
+INSTALAR O ACTUALIZAR
+  1. Copie el .zip al equipo, clic derecho > Extraer todo.
+  2. Doble clic en INSTALAR.bat y acepte el permiso de Administrador.
+     - Equipo nuevo: queda en C:\MigradorSAI como servicio de Windows.
+     - Ya instalado: lo actualiza y conserva su configuracion. No hay mas pasos.
+  Si Windows muestra "protegio su PC": Mas informacion > Ejecutar de todas formas.
+
+CONFIGURAR (solo la primera vez) en http://127.0.0.1:8790
+  1. Base de SAI: ruta del archivo .FDB, usuario y clave de Firebird > Probar conexion.
+  2. Facturacion web: la direccion ya viene puesta. Pegue la clave del migrador de ESA
+     empresa (en la web: /admin > la empresa > Generar clave) > Probar conexion.
+     Debe mostrar el nombre de la empresa correcta.
+  3. Guardar configuracion. En la pestana Auditoria se ve lo que va pasando.
+
+IMPORTANTE
+  - Al guardar, el migrador empieza a grabar en SAI los pedidos y facturas de la web.
+    Para hacer pruebas use una COPIA de la base .FDB, no la real.
+  - Cada cliente usa su propia clave. No use la misma clave en dos equipos.
+  - El equipo necesita internet. No hay que abrir puertos.
+
+DESPUES
+  - Arranca solo con Windows. Servicio: MigradorFacturasSAI.
+  - Si algo falla: pestana Auditoria o el archivo C:\MigradorSAI\migrador.log
+  - Para quitarlo: C:\MigradorSAI\desinstalar.bat (conserva la configuracion).

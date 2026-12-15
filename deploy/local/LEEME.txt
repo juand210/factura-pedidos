@@ -33,7 +33,7 @@ Uso
 Datos de SAI (opcional)
   La empresa queda con datos de prueba. Para ver los datos reales de SAI instale el migrador
   en el equipo que tiene SAI (opcional\MigradorSAI-AAAAMMDD.zip, no necesita Python):
-    1. Descomprimalo en C:\ (queda C:\MigradorSAI) y doble clic en instalar.bat.
+    1. Extraiga todo el .zip y doble clic en INSTALAR.bat (instala o actualiza).
        Queda como servicio de Windows "MigradorFacturasSAI".
     2. Entre a su formulario: http://127.0.0.1:8790
     3. En /admin genere la clave del migrador de la empresa "demo" y en el formulario ponga

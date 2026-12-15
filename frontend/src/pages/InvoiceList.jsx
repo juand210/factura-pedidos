@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { IconAlert, IconCalendar, IconChevronRight, IconInvoice, IconPlus, IconSearch, IconTrend, IconWallet, IconX } from '../components/icons'
+import { IconAlert, IconCalendar, IconChevronRight, IconInvoice, IconPlus, IconSearch, IconTrend, IconX } from '../components/icons'
 import { Avatar, EmptyState, Kpi, PageHeader, Pager, SaiBadge, SkeletonRows, StatusPill } from '../components/ui'
-import { STATUS, fdate, money, moneyCompact } from '../format'
+import { fdate, money, moneyCompact } from '../format'
 
 const PAGE = 20
-const CHIPS = [['', 'Todas'], ...Object.entries(STATUS).map(([k, s]) => [k, s.label])]
+const CHIPS = [['', 'Todas'], ['cancelled', 'Anuladas']]
 
 export default function InvoiceList() {
   const navigate = useNavigate()
@@ -48,7 +48,6 @@ export default function InvoiceList() {
   }
   const pages = Math.max(1, Math.ceil(data.total / PAGE))
   const hasFilters = search || status || dates.date_from || dates.date_to
-  const pct = summary && summary.billed > 0 ? Math.round((summary.paid / summary.billed) * 100) : 0
 
   return (
     <>
@@ -64,15 +63,11 @@ export default function InvoiceList() {
         }
       />
 
-      <section className="kpis">
+      <section className="kpis kpis-2">
         <Kpi icon={<IconInvoice />} tone="blue" label="Facturas" value={summary?.count ?? 0}
           sub={summary ? `${summary.by_status.cancelled} ${summary.by_status.cancelled === 1 ? 'anulada' : 'anuladas'}` : ' '} loading={!summary} />
         <Kpi icon={<IconTrend />} tone="sky" label="Total facturado" value={moneyCompact(summary?.billed)}
           sub="Sin incluir anuladas" loading={!summary} />
-        <Kpi icon={<IconWallet />} tone="green" label="Recaudado" value={moneyCompact(summary?.paid)}
-          sub={`${pct}% del total facturado`} loading={!summary} />
-        <Kpi icon={<IconAlert />} tone="amber" label="Saldo pendiente" value={moneyCompact(summary?.balance)}
-          sub={summary ? `${summary.by_status.open + summary.by_status.partial} por cobrar` : ' '} loading={!summary} />
       </section>
 
       <section className="toolbar">
@@ -137,8 +132,6 @@ export default function InvoiceList() {
                   <th>Fecha</th>
                   <th>Vence</th>
                   <th className="num">Total</th>
-                  <th className="num">Saldo</th>
-                  <th>Estado</th>
                   <th aria-label="Abrir" />
                 </tr>
               </thead>
@@ -147,7 +140,7 @@ export default function InvoiceList() {
                   <tr key={inv.id} className="clickable" onClick={() => navigate(`/invoices/${inv.id}`)}>
                     <td>
                       <span className="doc-number block">{inv.number}</span>
-                      <SaiBadge invoice={inv} compact />
+                      <SaiBadge invoice={inv} compact /> <StatusPill status={inv.status} />
                     </td>
                     <td>
                       <div className="party">
@@ -161,8 +154,6 @@ export default function InvoiceList() {
                     <td className="nowrap">{fdate(inv.issue_date)}</td>
                     <td className="nowrap muted">{fdate(inv.due_date)}</td>
                     <td className="num strong">{money(inv.total)}</td>
-                    <td className={`num ${inv.balance > 0 && inv.status !== 'cancelled' ? 'text-warn' : 'muted'}`}>{money(inv.balance)}</td>
-                    <td><StatusPill status={inv.status} /></td>
                     <td className="row-go"><IconChevronRight width={18} height={18} /></td>
                   </tr>
                 ))}
@@ -187,7 +178,6 @@ export default function InvoiceList() {
                     </div>
                     <div className="m-amounts">
                       <div><span>Total</span><strong>{money(inv.total)}</strong></div>
-                      <div className="right"><span>Saldo</span><strong className={inv.balance > 0 && inv.status !== 'cancelled' ? 'text-warn' : ''}>{money(inv.balance)}</strong></div>
                     </div>
                   </Link>
                 </li>

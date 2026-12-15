@@ -9,7 +9,7 @@ import {
   IconAlert, IconBox, IconCalendar, IconCart, IconCheck, IconChevronLeft, IconChevronRight, IconGift, IconPlus, IconTrash, IconUser,
   IconWallet, IconX,
 } from '../components/icons'
-import { Avatar, PageHeader, StatusPill } from '../components/ui'
+import { Avatar, PageHeader } from '../components/ui'
 import { fdate, lineTotals, money, num, r2, today } from '../format'
 import { MOBILE_QUERY, useMediaQuery } from '../useMediaQuery'
 
@@ -70,7 +70,7 @@ function addDays(iso, days) {
 const STEPS = [
   { n: 1, title: 'Cliente', hint: 'Cliente, fechas y observaciones' },
   { n: 2, title: 'Ítems', hint: 'Productos, cantidades y precios' },
-  { n: 3, title: 'Pagos', hint: 'Pagos y confirmación' },
+  { n: 3, title: 'Forma de pago', hint: 'Forma de pago y confirmación' },
 ]
 
 function SectionHead({ icon, title, subtitle, action }) {
@@ -244,7 +244,6 @@ export default function InvoiceForm() {
   const remaining = r2(totals.total - assigned)
   const paid = sumOf(parts.filter((p) => methodOf(p)?.kind !== 'credit'))
   const onCredit = r2(assigned - paid)
-  const previewStatus = paid <= 0 ? 'open' : paid >= totals.total ? 'paid' : 'partial'
   const toggleMethod = (m) => {
     const sel = parts.find((p) => p.method_id === m.id)
     if (sel) return removePart(sel.key)
@@ -392,7 +391,7 @@ export default function InvoiceForm() {
       <PageHeader
         back={editing ? { to: `/invoices/${id}`, label: `Volver a ${number || 'la factura'}` } : { to: '/invoices', label: 'Facturas' }}
         title={editing ? `Editar ${number}` : 'Nueva factura'}
-        subtitle={editing ? 'Modifica el cliente, los ítems o registra pagos' : wizard ? 'Factura en 3 pasos: cliente, ítems y pagos' : 'Completa los datos, agrega los ítems y registra los pagos'}
+        subtitle={editing ? 'Modifica el cliente, los ítems o la forma de pago' : wizard ? 'Factura en 3 pasos: cliente, ítems y forma de pago' : 'Completa los datos, agrega los ítems y elige la forma de pago'}
       />
 
       <DocInfo kind="invoice" options={docOptions} user={me} docType={docType} />
@@ -610,7 +609,7 @@ export default function InvoiceForm() {
           {/* Pagos */}
           {wizard && step === 3 && disabled && (
             <section className="section">
-              <SectionHead icon={<IconWallet />} title="Pagos" subtitle="Esta factura no admite cambios." />
+              <SectionHead icon={<IconWallet />} title="Forma de pago" subtitle="Esta factura no admite cambios." />
             </section>
           )}
           {show(3) && !disabled && (
@@ -642,7 +641,7 @@ export default function InvoiceForm() {
                       <div className="fp-row" key={p.key}>
                         <div className="fp-name">
                           <strong>{m?.name ?? 'Forma de pago'}</strong>
-                          <small className="muted">{m?.kind === 'credit' ? 'Crédito: queda como saldo' : 'Contado: se registra como pagado'}</small>
+                          <small className="muted">{m?.kind === 'credit' ? 'Crédito' : 'Contado'}</small>
                         </div>
                         <div className="input-prefix fp-amount">
                           <span>$</span>
@@ -734,7 +733,6 @@ export default function InvoiceForm() {
                 {remaining !== 0 && (
                   <div><dt>{remaining > 0 ? 'Sin forma de pago' : 'Sobra'}</dt><dd className="text-danger">{money(Math.abs(remaining))}</dd></div>
                 )}
-                <div><dt>Quedará</dt><dd><StatusPill status={previewStatus} /></dd></div>
               </dl>
             )}
 

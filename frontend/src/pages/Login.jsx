@@ -42,7 +42,7 @@ function HeroPreview() {
             <strong>FV-000128</strong>
             <small>Comercializadora Andina</small>
           </div>
-          <span className="ci-pill">Pagada</span>
+          <span className="ci-pill">En SAI</span>
         </div>
         <div className="ci-lines">
           <div><span /><b /></div>
@@ -55,7 +55,7 @@ function HeroPreview() {
         </div>
       </div>
       <div className="glass card-stats">
-        <small>Recaudo del mes</small>
+        <small>Ventas del mes</small>
         <strong>$ 12,4 M</strong>
         <div className="bars">
           {[38, 52, 45, 66, 58, 80, 72].map((h, i) => (
@@ -136,7 +136,7 @@ export default function Login() {
           <div className="hero-copy">
             <span className="eyebrow">Pedidos · Facturación · Cartera</span>
             <h1>
-              Factura, cobra y controla tus pagos <span className="grad">en un solo lugar.</span>
+              Haz tus pedidos y facturas <span className="grad">en un solo lugar.</span>
             </h1>
             <p>Crea pedidos y facturas en segundos y conoce la cartera de cada cliente directo de SAI.</p>
           </div>
@@ -145,7 +145,7 @@ export default function Login() {
 
           <ul className="hero-features">
             <li><span><IconInvoice width={18} height={18} /></span>Facturas con cálculo automático de IVA y descuentos</li>
-            <li><span><IconWallet width={18} height={18} /></span>Saldos y cartera sincronizados con SAI</li>
+            <li><span><IconWallet width={18} height={18} /></span>Clientes, existencias y cartera desde SAI</li>
             <li><span><IconShield width={18} height={18} /></span>Acceso seguro con token y bloqueo por intentos</li>
           </ul>
         </div>

@@ -3,9 +3,11 @@ setlocal EnableExtensions
 :: ============================================================================
 ::  COMPILAR EL MIGRADOR (equipo de desarrollo)
 ::  Deja build\MigradorSAI\ y build\MigradorSAI-AAAAMMDD.zip con:
-::     MigradorSAI.exe + _internal\   Python, fdb y pywin32 adentro
-::     ui\  fbclient.dll               formulario y cliente de Firebird
-::     instalar.bat / desinstalar.bat / consola.bat / README.md
+::     INSTALAR.bat   instala o actualiza (un solo archivo para el cliente)
+::     LEEME.txt      guia para el cliente
+::     programa\      MigradorSAI.exe con Python, fdb y pywin32 adentro
+::  WEB_URL = direccion de la web que trae puesta el formulario. Para cambiarla:
+::     set WEB_URL=https://facturas.suempresa.com   y ejecutar compilar.bat
 ::  En el equipo con SAI no hay que instalar Python.
 ::  Requiere aqui: Python 3.10+ de 64 bits.
 :: ============================================================================
@@ -14,7 +16,9 @@ set "MIG=%~dp0"
 set "MIG=%MIG:~0,-1%"
 for %%i in ("%MIG%\..") do set "ROOT=%%~fi"
 set "BUILD=%ROOT%\build"
-set "OUT=%BUILD%\MigradorSAI"
+set "PKG=%BUILD%\MigradorSAI"
+set "OUT=%PKG%\programa"
+if not defined WEB_URL set "WEB_URL=https://factura-pedidos.vercel.app"
 set "VENV=%BUILD%\venv-migrador"
 
 set "PY="
@@ -32,26 +36,30 @@ if not exist "%VENV%\Scripts\python.exe" ( "%PY%" -m venv "%VENV%" || goto :erro
 "%VENV%\Scripts\python.exe" -m pip install --disable-pip-version-check -q -r "%MIG%\requirements.txt" "pyinstaller>=6.0" || goto :error
 
 echo [2/3] Compilando MigradorSAI.exe...
-if exist "%OUT%" rmdir /s /q "%OUT%"
+if exist "%PKG%" rmdir /s /q "%PKG%"
 "%VENV%\Scripts\python.exe" -m PyInstaller --noconfirm --clean --log-level WARN ^
-    --distpath "%BUILD%" --workpath "%BUILD%\work-migrador" "%MIG%\MigradorSAI.spec" || goto :error
+    --distpath "%BUILD%\dist-migrador" --workpath "%BUILD%\work-migrador" "%MIG%\MigradorSAI.spec" || goto :error
 
 echo [3/3] Armando el paquete...
+robocopy "%BUILD%\dist-migrador\MigradorSAI" "%OUT%" /MOVE /E /NFL /NDL /NJH /NJS /NP >nul
+if errorlevel 8 goto :error
 robocopy "%MIG%\ui" "%OUT%\ui" /E /NFL /NDL /NJH /NJS /NP >nul
 if errorlevel 8 goto :error
 copy /y "%MIG%\fbclient.dll" "%OUT%\" >nul || goto :error
-copy /y "%MIG%\README.md" "%OUT%\" >nul
-for %%f in (instalar.bat desinstalar.bat consola.bat) do copy /y "%MIG%\paquete\%%f" "%OUT%\" >nul || goto :error
+for %%f in (desinstalar.bat consola.bat) do copy /y "%MIG%\paquete\%%f" "%OUT%\" >nul || goto :error
+for %%f in (INSTALAR.bat LEEME.txt) do copy /y "%MIG%\paquete\%%f" "%PKG%\" >nul || goto :error
+powershell -NoProfile -Command "(Get-Content -Raw '%MIG%\paquete\config.inicial.json').Replace('@WEB_URL@', $env:WEB_URL) | Set-Content -Encoding ascii '%OUT%\config.inicial.json'" || goto :error
 for /f %%d in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd"') do set "FECHA=%%d"
 set "ZIP=%BUILD%\MigradorSAI-%FECHA%.zip"
 if exist "%ZIP%" del /q "%ZIP%"
-powershell -NoProfile -Command "Compress-Archive -Path '%OUT%' -DestinationPath '%ZIP%'" || goto :error
+powershell -NoProfile -Command "Compress-Archive -Path '%PKG%' -DestinationPath '%ZIP%'" || goto :error
 
 echo.
 echo ============================================================================
 echo  Migrador listo: %ZIP%
-echo  En el equipo con SAI: descomprimir en C:\ ^(queda C:\MigradorSAI^) y
-echo  doble clic en instalar.bat
+echo  Web: %WEB_URL%
+echo  En el equipo del cliente: extraer todo el .zip y doble clic en INSTALAR.bat
+echo  (sirve para instalar y para actualizar)
 echo ============================================================================
 exit /b 0
 
