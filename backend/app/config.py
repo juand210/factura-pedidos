@@ -13,6 +13,8 @@ from sqlalchemy.engine import URL
 logger = logging.getLogger(__name__)
 
 DEFAULT_SECRET = "change-me"
+# Vercel define VERCEL=1: allá cada petición puede caer en otra instancia (sin pool propio ni tablas al arrancar)
+ON_VERCEL = bool(os.environ.get("VERCEL"))
 
 
 class Settings(BaseSettings):
@@ -31,7 +33,8 @@ class Settings(BaseSettings):
     DB_ECHO: bool = False  # true = imprime el SQL en consola
     # Sin pool propio (cada petición abre y cierra su conexión). En un servidor de Azure (VM o App
     # Service) se deja en false: el backend es un proceso permanente y mantiene su propio pool.
-    DB_SERVERLESS: bool = False
+    # En Vercel queda en true solo.
+    DB_SERVERLESS: bool = ON_VERCEL
     # PgBouncer en modo transacción (p. ej. el PgBouncer integrado de Azure, puerto 6432): desactiva
     # los prepared statements automáticos de psycopg
     DB_PGBOUNCER: bool = False
@@ -66,6 +69,8 @@ class Settings(BaseSettings):
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def normalize_db_url(cls, v: str | None) -> str | None:
+        # Al copiarla de Neon suele venir con espacios, saltos de línea o comillas
+        v = (v or "").strip().strip("'\"").strip()
         if not v:
             return None
         # Los proveedores entregan postgres:// o postgresql://; SQLAlchemy necesita el driver

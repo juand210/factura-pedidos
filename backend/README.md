@@ -97,25 +97,9 @@ todas las empresas; los cambios de columnas en esquemas existentes se aplican a 
 
 ## Despliegue en Vercel
 
-Variables de entorno en Vercel (Settings → Environment Variables):
-
-| Variable | ¿Obligatoria? | Valor |
-|---|---|---|
-| `DATABASE_URL` | Sí | Cadena de conexión de Neon (`postgresql://…-pooler…/neondb?sslmode=require&channel_binding=require`) |
-| `SECRET_KEY` | Sí | Clave larga y aleatoria; sin ella el backend no arranca en Vercel |
-| `CORS_ORIGINS` | No | URL del frontend cuando se publique |
-
-Todo lo demás tiene valor por defecto y en local se puede cambiar en el `.env`. Al detectar Vercel
-(`VERCEL=1`, la pone Vercel) el backend: no usa pool propio (lo hace el pooler de Neon) y no crea
-tablas al arrancar. Swagger queda en `/docs` (`DOCS_ENABLED=false` para ocultarlo).
-
-* Vercel detecta la app sola (preset FastAPI, sin configuración): busca `app = FastAPI()` en
-  `app/main.py`. No hace falta `vercel.json`.
-* Las tablas comunes y las de cada empresa se crean desde `/admin` al dar de alta la empresa (o con
-  `python -m app.cli init-db` desde local). El primer superadministrador se crea desde local:
-  `python -m app.cli create-superadmin <usuario>`.
-* El bloqueo por intentos fallidos de login es por instancia (en memoria); en serverless es una
-  protección parcial.
+Paso a paso en [DEPLOY_VERCEL.md](../DEPLOY_VERCEL.md). Variables: `DATABASE_URL`, `SECRET_KEY` y `FRONTEND_URL`.
+Al detectar Vercel (`VERCEL=1`) el backend no usa pool propio ni crea tablas al arrancar. El bloqueo por
+intentos fallidos de login es por instancia (en memoria): en serverless es una protección parcial.
 
 ## Seguridad
 

@@ -1,6 +1,8 @@
 # Despliegue en Azure: máquina virtual Windows
 
-Esta copia ya no usa Vercel ni NeonDB. Todo queda en **una VM Windows Server en Azure**, sin Docker:
+> Mientras se monta este servidor, la web puede estar en Vercel: [DEPLOY_VERCEL.md](DEPLOY_VERCEL.md).
+
+Todo queda en **una VM Windows Server en Azure**, sin Docker:
 PostgreSQL y el backend corren como **servicios de Windows** y los datos quedan en un disco
 administrado de la VM.
 
@@ -30,6 +32,17 @@ falta Python, Node.js ni Docker. IIS es un componente de Windows y lo activa el 
 * Es **multiempresa**: una sola instalación atiende a todas; cada empresa queda en
   `https://<dominio>/<código>/` con su propio esquema en la base.
 * En los equipos de los clientes **solo se instala el migrador** (`migrador/instalar.bat`).
+
+## Instalación rápida
+
+1. En el equipo de desarrollo: `deploy\windows\compilar.bat` → `build\FacturacionWeb-AAAAMMDD.zip`.
+2. Cree la VM (sección 1) con su disco `F:` y apunte el dominio a su IP.
+3. En la VM, descomprima el zip en `C:\` y haga doble clic en **`C:\FacturacionWeb\instalar\INSTALAR.bat`**.
+   Pide el dominio y la clave de PostgreSQL, instala PostgreSQL 16 si falta y ejecuta los pasos 1 a 4.
+4. Saque el certificado HTTPS con win-acme (sección 4).
+5. Si viene de Vercel, traiga los datos (sección 9).
+
+Las secciones siguientes explican cada paso por separado.
 
 ## 0. Compilar el paquete (en el equipo de desarrollo)
 
@@ -219,15 +232,20 @@ Cada ciclo va en este orden:
 
 Antes de actualizar, ejecute el respaldo a mano (`Start-ScheduledTask -TaskName "Respaldo Facturacion Web"`).
 
-## 9. Traer los datos existentes desde Neon (opcional, una sola vez)
+## 9. Traer los datos desde Neon / Vercel (una sola vez)
+
+1. Detenga los migradores y avise que no se use la web de Vercel, para no perder cambios.
+2. En la VM, antes de crear empresas en `/admin`:
 
 ```powershell
-& "C:\Program Files\PostgreSQL\16\bin\pg_dump.exe" "postgresql://...neon.tech/neondb?sslmode=require" -Fc -f neon.dump
-& "C:\Program Files\PostgreSQL\16\bin\pg_restore.exe" -h 127.0.0.1 -U postgres -d app_facturas --no-owner --role=appfacturas neon.dump
+cd C:\FacturacionWeb\instalar
+powershell -ExecutionPolicy Bypass -File .\5-traer-datos-neon.ps1
 ```
 
-Esto **solo lee** la base de Neon. Hágalo antes de crear empresas en `/admin` y con el
-backend detenido. Al arrancar, el backend completa las tablas y columnas de pedidos.
+3. En cada migrador cambie la URL del backend por `https://<dominio>`. La clave es la misma.
+
+En Neon **solo lee**. No reemplaza la base local si ya tiene empresas. La versión de PostgreSQL de la VM
+debe ser igual o mayor que la de Neon.
 
 ## Dónde mirar si algo falla
 

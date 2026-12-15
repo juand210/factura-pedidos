@@ -54,7 +54,7 @@ echo [5/5] Armando el paquete...
 robocopy "%FRONTEND%\dist" "%OUT%\web" /E /NFL /NDL /NJH /NJS /NP >nul
 if errorlevel 8 goto :error
 mkdir "%OUT%\instalar" 2>nul
-for %%f in (1-crear-base.ps1 2-instalar-servicio.bat 3-configurar-iis.ps1 4-programar-respaldo.ps1 respaldo-postgres.ps1) do (
+for %%f in (INSTALAR.bat instalar-todo.ps1 1-crear-base.ps1 2-instalar-servicio.bat 3-configurar-iis.ps1 4-programar-respaldo.ps1 5-traer-datos-neon.ps1 respaldo-postgres.ps1) do (
     copy /y "%~dp0%%f" "%OUT%\instalar\" >nul || goto :error
 )
 copy /y "%BACKEND%\.env.example" "%OUT%\.env.example" >nul
@@ -69,9 +69,8 @@ echo ===========================================================================
 echo  Paquete listo:
 echo    %OUT%
 echo    %ZIP%
-echo  Copie el zip a la VM, descomprimalo en C:\ (queda C:\FacturacionWeb) y siga
-echo  instalar\: 1-crear-base.ps1, 2-instalar-servicio.bat, 3-configurar-iis.ps1,
-echo  4-programar-respaldo.ps1
+echo  Copie el zip a la VM, descomprimalo en C:\ (queda C:\FacturacionWeb) y
+echo  doble clic en instalar\INSTALAR.bat
 echo ============================================================================
 exit /b 0
 

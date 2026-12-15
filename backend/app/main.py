@@ -86,5 +86,7 @@ def to_frontend(code: str = "", rest: str = ""):
         return FileResponse(FRONTEND / "index.html", headers={"Cache-Control": "no-cache"})
     if code and (not CODE_RE.match(code.lower()) or code.lower() in RESERVED_CODES):
         raise HTTPException(status_code=404, detail="Not Found")
+    if not settings.FRONTEND_URL:  # sin página web que mostrar: redirigir a "/" sería un ciclo
+        raise HTTPException(status_code=404, detail="Falta FRONTEND_URL (dirección de la página web)")
     path = f"/{code.lower()}" + (f"/{rest}" if rest else "") if code else "/"
     return RedirectResponse(settings.FRONTEND_URL.rstrip("/") + path, status_code=307)

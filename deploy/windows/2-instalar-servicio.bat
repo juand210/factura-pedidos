@@ -16,6 +16,8 @@ if %errorlevel% neq 0 (
     exit /b
 )
 
+:: /auto (INSTALAR.bat): sin pausas
+set "AUTO=%~1"
 set "SERVICE=FacturacionWebBackend"
 for %%i in ("%~dp0..") do set "APP=%%~fi"
 set "EXE=%APP%\FacturacionWebBackend.exe"
@@ -78,11 +80,11 @@ echo  Log: %APP%\logs\backend.log
 echo  Superadministrador (una vez):  FacturacionWebBackend.exe cli create-superadmin soporte
 echo  Siguiente paso: instalar\3-configurar-iis.ps1
 echo ============================================================================
-pause
+if /i not "%AUTO%"=="/auto" pause
 exit /b 0
 
 :error
 echo.
 echo ERROR: la instalacion no termino. Revise los mensajes de arriba.
-pause
+if /i not "%AUTO%"=="/auto" pause
 exit /b 1

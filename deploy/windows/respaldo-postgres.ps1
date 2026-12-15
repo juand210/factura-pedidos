@@ -1,7 +1,7 @@
 <#
   Respaldo de la base PostgreSQL de Facturacion y Pedidos (lo ejecuta la tarea programada del paso 4).
 
-  - pg_dump en formato custom (-Fc) de toda la base (todas las empresas) en D:\Respaldos\postgres
+  - pg_dump en formato custom (-Fc) de toda la base (todas las empresas) en F:\Respaldos\postgres (o C: si no hay F:)
     (o -Destino). Conserva los ultimos -Dias dias.
   - Si el .env (C:\FacturacionWeb\.env) tiene BACKUP_AZURE_SAS_URL (SAS de un contenedor de Azure Blob Storage con
     permiso de escritura), sube ademas una copia fuera de la VM.
@@ -11,7 +11,7 @@
      pg_restore -h 127.0.0.1 -U postgres -d app_facturas --clean --if-exists <archivo>.dump
 #>
 param(
-    [string]$Destino = "D:\Respaldos\postgres",
+    [string]$Destino = $(if (Test-Path "F:\") { "F:\Respaldos\postgres" } else { "C:\Respaldos\postgres" }),
     [int]$Dias = 15,
     [string]$PgBin = ""
 )
