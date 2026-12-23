@@ -186,10 +186,19 @@ function pintar() {
     else if (abiertos[t.id] === 'edit') formEditar(t)
 }
 
+// true si este mismo dominio entrega la web: los enlaces de las empresas usan esa dirección real.
+// Si /admin se abre en el dominio de la API, "/" redirige o no existe y se usa FRONTEND_URL.
+async function webAqui() {
+  try {
+    const r = await fetch('/', { redirect: 'manual' })
+    return r.ok && (r.headers.get('content-type') || '').includes('text/html')
+  } catch { return false }
+}
+
 async function cargar() {
   try {
     const me = await api('/api/admin/me')
-    frontend = me.frontend_url
+    frontend = (await webAqui()) ? location.origin : me.frontend_url
     $('#quien').textContent = `Superadministrador: ${me.username}`
     $('#url-backend').textContent = location.origin
     tenants = await api('/api/admin/tenants')

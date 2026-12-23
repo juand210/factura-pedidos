@@ -5,7 +5,7 @@ Dos proyectos de Vercel conectados al **mismo repositorio** de GitHub:
 | Proyecto | Root Directory | Dirección |
 |---|---|---|
 | `factura-pedidos-api` | `backend` | `https://factura-pedidos-api.vercel.app` |
-| `factura-pedidos-web` | `frontend` | `https://factura-pedidos-web.vercel.app` (la que usan todos) |
+| `factura-pedidos` | `frontend` | `https://factura-pedidos.vercel.app` (la que usan todos) |
 
 La web reenvía `/api` y `/admin` al backend (`frontend/vercel.json`): para el navegador y el
 migrador hay un solo dominio. Cada `git push` a `main` actualiza los dos proyectos.
@@ -35,7 +35,7 @@ Vercel → **Add New → Project** → importe el repositorio:
 |---|---|
 | `DATABASE_URL` | La cadena de Neon (con `-pooler` y `sslmode=require`) |
 | `SECRET_KEY` | Doble clic en `deploy\vercel\generar-clave.bat` y pegar |
-| `FRONTEND_URL` | `https://factura-pedidos-web.vercel.app` |
+| `FRONTEND_URL` | `https://factura-pedidos.vercel.app` |
 
 Al terminar, `https://factura-pedidos-api.vercel.app/api/health` debe responder `{"status":"ok"}`.
 
@@ -46,7 +46,7 @@ Al terminar, `https://factura-pedidos-api.vercel.app/api/health` debe responder 
 
 **Add New → Project** → el mismo repositorio:
 
-* **Project Name:** `factura-pedidos-web`
+* **Project Name:** `factura-pedidos`
 * **Root Directory:** `frontend`
 * **Framework Preset:** Vite
 * Sin variables de entorno.
@@ -55,9 +55,9 @@ Si el dominio queda distinto, corrija `FRONTEND_URL` en el proyecto del backend 
 
 ## 5. Probar y conectar el migrador
 
-1. `https://factura-pedidos-web.vercel.app/demo`: entra el administrador de la empresa.
-2. `https://factura-pedidos-web.vercel.app/admin`: entra el superadministrador → **Generar clave**.
-3. En el formulario del migrador: URL `https://factura-pedidos-web.vercel.app` y esa clave.
+1. `https://factura-pedidos.vercel.app/demo`: entra el administrador de la empresa.
+2. `https://factura-pedidos.vercel.app/admin`: entra el superadministrador → **Generar clave**.
+3. En el formulario del migrador: URL `https://factura-pedidos.vercel.app` y esa clave.
 
 ## Si algo falla
 
