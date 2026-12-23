@@ -1,8 +1,8 @@
 from datetime import date
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
-from app.schemas.common import Money, ORMModel
+from app.schemas.common import Money, ORMModel, PublicText
 
 
 class PriceListOut(BaseModel):
@@ -79,9 +79,9 @@ class SalesmanOut(ORMModel):
     phone: str | None = None
     identification: str | None = None
     is_active: bool
-    in_sai: bool = True
-    sai_status: str = "synced"
-    sai_error: str | None = None
+    synced: bool = Field(True, validation_alias=AliasChoices("in_sai", "synced"))
+    sync_status: str = Field("synced", validation_alias=AliasChoices("sai_status", "sync_status"))
+    sync_error: PublicText = Field(None, validation_alias=AliasChoices("sai_error", "sync_error"))
 
 
 class SalesmanIn(BaseModel):

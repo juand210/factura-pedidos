@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { useConfirm } from '../components/ConfirmDialog'
 import { IconAlert, IconBan, IconBox, IconCalendar, IconCart, IconClock, IconEdit, IconGift, IconNote, IconWallet } from '../components/icons'
-import { Avatar, EmptyState, MethodIcon, PageHeader, SaiBadge, StatusPill } from '../components/ui'
+import { Avatar, EmptyState, MethodIcon, PageHeader, SyncBadge, StatusPill } from '../components/ui'
 import { fdate, money, num } from '../format'
 
 export default function InvoiceView() {
@@ -37,7 +37,7 @@ export default function InvoiceView() {
 
   const cancelled = invoice.status === 'cancelled'
   const hasPayments = invoice.paid_total > 0
-  const inSai = invoice.migration_status === 'migrated'
+  const isSynced = invoice.migration_status === 'migrated'
   // Formas de pago elegidas al facturar (contado y crédito). Sin saldo ni estado de pago: el recaudo no está en la web
   const cash = invoice.payments.filter((p) => !p.is_voided)
   const methods = [
@@ -57,7 +57,7 @@ export default function InvoiceView() {
         title={`Factura ${invoice.number}`}
         subtitle={`Creada el ${fdate(invoice.created_at)}`}
         actions={
-          !cancelled && !hasPayments && !inSai && (
+          !cancelled && !hasPayments && !isSynced && (
             <>
               <Link className="btn btn-soft" to={`/invoices/${invoice.id}/edit`}><IconEdit width={18} height={18} /> Editar</Link>
               <button
@@ -78,14 +78,14 @@ export default function InvoiceView() {
 
       {error && <div className="alert"><IconAlert width={18} height={18} /> {error}</div>}
       {invoice.migration_status === 'error' && invoice.migration_error && (
-        <div className="alert alert-warn"><IconAlert width={18} height={18} /> <span>No se ha podido pasar a SAI: {invoice.migration_error}</span></div>
+        <div className="alert alert-warn"><IconAlert width={18} height={18} /> <span>No se ha podido sincronizar: {invoice.migration_error}</span></div>
       )}
 
       <section className={`inv-hero ${cancelled ? 'is-cancelled' : ''}`}>
         <div className="ih-left">
           <div className="ih-pills">
             <StatusPill status={invoice.status} />
-            <SaiBadge invoice={invoice} />
+            <SyncBadge invoice={invoice} />
           </div>
           <div className="ih-client">
             <Avatar name={invoice.third_party.name} size="lg" />
@@ -99,7 +99,7 @@ export default function InvoiceView() {
             <span><IconClock width={16} height={16} /> Vence <b>{fdate(invoice.due_date)}</b></span>
             <span><IconBox width={16} height={16} /> <b>{invoice.details.length}</b> {invoice.details.length === 1 ? 'ítem' : 'ítems'}</span>
             {invoice.order && (
-              <span><IconCart width={16} height={16} /> Pedido <Link to={`/orders/${invoice.order.id}`}><b>{invoice.order.number}</b></Link>{invoice.order.migration_ref ? ` · SAI ${invoice.order.migration_ref}` : ''}</span>
+              <span><IconCart width={16} height={16} /> Pedido <Link to={`/orders/${invoice.order.id}`}><b>{invoice.order.number}</b></Link>{invoice.order.migration_ref ? ` · Doc. ${invoice.order.migration_ref}` : ''}</span>
             )}
             {invoice.doc_type && <span><IconNote width={16} height={16} /> Tipo <b>{invoice.doc_type}</b></span>}
             {invoice.warehouse && <span><IconBox width={16} height={16} /> Bodega <b>{invoice.warehouse}</b></span>}

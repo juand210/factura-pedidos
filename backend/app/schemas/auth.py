@@ -2,7 +2,7 @@ from datetime import datetime
 
 from typing import Annotated
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AliasChoices, BaseModel, Field, field_validator
 
 from app.schemas.common import ORMModel
 
@@ -33,7 +33,7 @@ class UserOut(ORMModel):
     salesman_code: int | None = None
     warehouse: str | None = None
     price_list: str | None = None
-    sai_user: str | None = None
+    billing_user: str | None = Field(None, validation_alias=AliasChoices("sai_user", "billing_user"))
     own_customers_only: bool = False
     created_at: datetime
 
@@ -63,7 +63,7 @@ class UserCreate(BaseModel):
     salesman_code: int | None = None
     warehouse: str | None = Field(None, max_length=10)
     price_list: PriceListCode | None = None
-    sai_user: str | None = Field(None, max_length=10)
+    billing_user: str | None = Field(None, max_length=10, validation_alias=AliasChoices("billing_user", "sai_user"))
     own_customers_only: bool = False
 
     @field_validator("password")
@@ -82,7 +82,7 @@ class UserUpdate(BaseModel):
     salesman_code: int | None = None
     warehouse: str | None = Field(None, max_length=10)
     price_list: PriceListCode | None = None
-    sai_user: str | None = Field(None, max_length=10)
+    billing_user: str | None = Field(None, max_length=10, validation_alias=AliasChoices("billing_user", "sai_user"))
     own_customers_only: bool | None = None
 
     @field_validator("password")

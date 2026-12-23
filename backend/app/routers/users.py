@@ -19,7 +19,7 @@ def _sai_user(db: Session, code: str | None) -> str | None:
         match = next((k for k in known if k.upper() == code.upper()), None)
         if match is None:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                                detail=f"El usuario de facturación {code} no existe en SAI (FATIPDOC)")
+                                detail=f"El usuario de facturación {code} no existe")
         return match
     return code
 
@@ -55,7 +55,7 @@ def create_user(data: UserCreate, db: Session = Depends(get_db)):
         salesman_code=data.salesman_code,
         warehouse=(data.warehouse or "").strip() or None,
         price_list=data.price_list,
-        sai_user=_sai_user(db, data.sai_user),
+        sai_user=_sai_user(db, data.billing_user),
         own_customers_only=data.own_customers_only,
     )
     db.add(user)
@@ -89,8 +89,8 @@ def update_user(
     for field in ("salesman_code", "price_list"):
         if field in data.model_fields_set:
             setattr(user, field, getattr(data, field))
-    if "sai_user" in data.model_fields_set:
-        user.sai_user = _sai_user(db, data.sai_user)
+    if "billing_user" in data.model_fields_set:
+        user.sai_user = _sai_user(db, data.billing_user)
     if "warehouse" in data.model_fields_set:
         user.warehouse = (data.warehouse or "").strip() or None
     if data.own_customers_only is not None:

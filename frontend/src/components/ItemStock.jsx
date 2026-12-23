@@ -1,7 +1,7 @@
 import { IconAlert } from './icons'
 import { money, num } from '../format'
 
-// Existencias por bodega (SUM(ITEMACT.QTY) por LOCATION en SAI, las trae el migrador).
+// Existencias por bodega (las trae el migrador).
 // En el buscador un ítem de inventario sale una vez por cada bodega con existencias; al elegirlo
 // la línea queda con esa bodega. Primero sale la bodega por defecto del usuario (preferred).
 // Las bodegas en 0 no salen; al facturar, /items?in_stock ya excluye los
@@ -38,18 +38,18 @@ export function StockTag({ item }) {
   if (!item.is_inventory) return null
   const qty = item.wh !== undefined ? item.wh_stock : Number(item.stock)
   return (
-    <span className={`opt-stock ${qty <= 0 ? 'none' : ''}`} title={item.wh ? `Existencias en la bodega ${item.wh}` : 'Existencias en SAI'}>
+    <span className={`opt-stock ${qty <= 0 ? 'none' : ''}`} title={item.wh ? `Existencias en la bodega ${item.wh}` : 'Existencias'}>
       {item.wh ? <span className="opt-wh">Bod. {item.wh}</span> : null}({num(qty)})
     </span>
   )
 }
 
-// Límite de crédito del cliente (CUST.CREDITLMT): si el saldo de cartera lo supera no se le vende.
+// Límite de crédito del cliente: si el saldo de cartera lo supera no se le vende.
 // data = respuesta de /third-parties/{id}/receivables
 export function CreditLimit({ data, doc }) {
   if (!data) return null
   const limit = Number(data.credit_limit || 0)
-  if (!(limit > 0)) return <small className="muted credit-line">Sin límite de crédito en SAI</small>
+  if (!(limit > 0)) return <small className="muted credit-line">Sin límite de crédito</small>
   if (data.credit_blocked) {
     return (
       <div className="alert credit-alert">

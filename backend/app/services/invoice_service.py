@@ -247,7 +247,7 @@ def _get_invoice_for_update(db: Session, invoice_id: int) -> InvoiceHeader:
 def _ensure_not_migrated(invoice: InvoiceHeader, action: str) -> None:
     if invoice.migration_status == MigrationStatus.MIGRATED.value:
         ref = f" ({invoice.migration_ref})" if invoice.migration_ref else ""
-        raise _conflict(f"La factura ya fue migrada a SAI{ref}: no se puede {action}")
+        raise _conflict(f"La factura ya está sincronizada{ref}: no se puede {action}")
 
 
 # ── Pedidos que se facturan ───────────────────────────────────────────────────
@@ -281,7 +281,7 @@ def _check_order(db: Session, data: InvoiceIn) -> OrderHeader | None:
     if order.status == OrderStatus.CANCELLED.value:
         raise _unprocessable(f"El pedido {order.number} está anulado")
     if order.migration_status != MigrationStatus.MIGRATED.value:
-        raise _unprocessable(f"El pedido {order.number} aún no está sincronizado con SAI: espere a que el migrador lo pase")
+        raise _unprocessable(f"El pedido {order.number} aún no está sincronizado: espere a que el migrador lo pase")
     lines = {d.id: d for d in order.details}
     asked: dict[int, Decimal] = {}
     for n, d in enumerate(data.details, start=1):

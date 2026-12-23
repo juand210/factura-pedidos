@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { DocTypeSelect, useSelectedDocType } from '../components/DocOptions'
 import { IconAlert, IconCalendar, IconCart, IconChevronRight, IconClock, IconPlus, IconSearch, IconTrend, IconX } from '../components/icons'
-import { Avatar, EmptyState, Kpi, PageHeader, Pager, SaiBadge, SkeletonRows, StatusPill } from '../components/ui'
+import { Avatar, EmptyState, Kpi, PageHeader, Pager, SyncBadge, SkeletonRows, StatusPill } from '../components/ui'
 import { ORDER_STATUS, fdate, money, moneyCompact } from '../format'
 
 const PAGE = 20
@@ -58,7 +58,7 @@ export default function OrderList() {
     <>
       <PageHeader
         title="Pedidos"
-        subtitle="Toma pedidos de tus clientes; cuando pasan a SAI se pueden facturar"
+        subtitle="Toma pedidos de tus clientes; cuando se sincronizan se pueden facturar"
         actions={
           <div className="list-actions">
             <DocTypeSelect kind="order" sel={sel} />
@@ -76,7 +76,7 @@ export default function OrderList() {
           sub={summary ? `${summary.by_status.cancelled} ${summary.by_status.cancelled === 1 ? 'anulado' : 'anulados'}` : ' '} loading={!summary} />
         <Kpi icon={<IconTrend />} tone="sky" label="Total pedido" value={moneyCompact(summary?.amount)}
           sub="Sin incluir anulados" loading={!summary} />
-        <Kpi icon={<IconAlert />} tone="amber" label="Por pasar a SAI" value={pendingSync}
+        <Kpi icon={<IconAlert />} tone="amber" label="Por sincronizar" value={pendingSync}
           sub={summary ? `${summary.by_status.open + summary.by_status.partial} por facturar` : ' '} loading={!summary} />
       </section>
 
@@ -151,7 +151,7 @@ export default function OrderList() {
                   <tr key={o.id} className="clickable" onClick={() => navigate(`/orders/${o.id}`)}>
                     <td>
                       <span className="doc-number block">{o.number}</span>
-                      <SaiBadge invoice={o} compact noun="Pedido" />
+                      <SyncBadge invoice={o} compact noun="Pedido" />
                     </td>
                     <td>
                       <div className="party">
@@ -178,7 +178,7 @@ export default function OrderList() {
                 <li key={o.id}>
                   <Link to={`/orders/${o.id}`} className="m-card">
                     <div className="m-top">
-                      <span className="doc-number">{o.number} <SaiBadge invoice={o} compact noun="Pedido" /></span>
+                      <span className="doc-number">{o.number} <SyncBadge invoice={o} compact noun="Pedido" /></span>
                       <StatusPill status={o.status} kind="order" />
                     </div>
                     <div className="party">

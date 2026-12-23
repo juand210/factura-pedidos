@@ -9,17 +9,17 @@ import { Switch } from './Users'
 
 const blank = { code: '', name: '', phone: '', identification: '', is_active: true }
 
-/** Estado del vendedor frente a SAI */
-function SaiState({ s }) {
-  if (s.sai_status === 'pending') {
-    return s.sai_error
-      ? <span className="pill pill-cancelled" title={s.sai_error}><span className="pill-dot" />Error al grabar en SAI</span>
-      : <span className="pill pill-open"><span className="pill-dot" />{s.in_sai ? 'Cambio pendiente' : 'Pendiente de crear'}</span>
+/** Estado de sincronización del vendedor */
+function SyncState({ s }) {
+  if (s.sync_status === 'pending') {
+    return s.sync_error
+      ? <span className="pill pill-cancelled" title={s.sync_error}><span className="pill-dot" />Error al sincronizar</span>
+      : <span className="pill pill-open"><span className="pill-dot" />{s.synced ? 'Cambio pendiente' : 'Pendiente de crear'}</span>
   }
-  return <span className="pill pill-paid"><span className="pill-dot" />En SAI</span>
+  return <span className="pill pill-paid"><span className="pill-dot" />Sincronizado</span>
 }
 
-/** Alta / edición de un vendedor (VENDEDOR de SAI) */
+/** Alta / edición de un vendedor  */
 function SalesmanDialog({ salesman, onClose, onSaved }) {
   const editing = salesman.code !== undefined && salesman.code !== ''
   const [f, setF] = useState({ ...blank, ...salesman, phone: salesman.phone ?? '', identification: salesman.identification ?? '' })
@@ -79,7 +79,7 @@ function SalesmanDialog({ salesman, onClose, onSaved }) {
           <label className="field span-2">
             <span>Nombre</span>
             <input value={f.name} onChange={(e) => set('name')(e.target.value)} required maxLength={30} autoFocus />
-            <small className="muted">Máximo 30 caracteres (así lo guarda SAI).</small>
+            <small className="muted">Máximo 30 caracteres.</small>
           </label>
           <label className="field">
             <span>Teléfono</span>
@@ -89,12 +89,12 @@ function SalesmanDialog({ salesman, onClose, onSaved }) {
             <Switch checked={f.is_active} onChange={set('is_active')}>Activo</Switch>
           </div>
         </div>
-        {editing && salesman.sai_error && (
-          <div className="alert"><IconAlert width={18} height={18} /> <span>Último intento en SAI: {salesman.sai_error}</span></div>
+        {editing && salesman.sync_error && (
+          <div className="alert"><IconAlert width={18} height={18} /> <span>Último intento de sincronizar: {salesman.sync_error}</span></div>
         )}
         {error && <div className="alert"><IconAlert width={18} height={18} /> <span>{error}</span></div>}
         <div className="modal-actions">
-          {editing && !salesman.in_sai && (
+          {editing && !salesman.synced && (
             <button type="button" className="btn btn-soft" onClick={remove}><IconTrash width={18} height={18} /> Eliminar</button>
           )}
           <button type="button" className="btn btn-soft" onClick={onClose}>Cancelar</button>
@@ -131,13 +131,13 @@ export default function Salesmen() {
     .filter((s) => showInactive || s.is_active)
     .filter((s) => !q || String(s.code).includes(q) || s.name.toLowerCase().includes(q) || (s.identification || '').includes(q))
     .sort((a, b) => a.code - b.code)
-  const pending = (rows || []).filter((s) => s.sai_status === 'pending').length
+  const pending = (rows || []).filter((s) => s.sync_status === 'pending').length
 
   return (
     <>
       <PageHeader
         title="Vendedores"
-        subtitle="Vendedores de SAI: los que se crean o cambian aquí los graba el migrador en SAI en su siguiente ciclo"
+        subtitle="Los que se crean o cambian aquí los sincroniza el migrador en su siguiente ciclo"
         actions={<>
           <Link className="btn btn-soft" to="/settings/users"><IconUsers width={18} height={18} /> Usuarios</Link>
           <button className="btn btn-primary" onClick={() => setEditing({})}><IconPlus width={18} height={18} /> Nuevo vendedor</button>
@@ -147,7 +147,7 @@ export default function Salesmen() {
       {pending > 0 && (
         <div className="alert alert-warn">
           <IconAlert width={18} height={18} />
-          <span>{pending} {pending === 1 ? 'vendedor pendiente' : 'vendedores pendientes'} de grabar en SAI. Se graban cuando el migrador
+          <span>{pending} {pending === 1 ? 'vendedor pendiente' : 'vendedores pendientes'} de sincronizar. Se sincronizan cuando el migrador
             ejecute su ciclo con la sincronización de vendedores activa.</span>
         </div>
       )}
@@ -165,11 +165,11 @@ export default function Salesmen() {
           <SkeletonRows />
         ) : visible.length === 0 ? (
           <EmptyState icon={<IconBadge width={26} height={26} />} title="Sin vendedores"
-            text={rows.length ? 'Ningún vendedor coincide con la búsqueda' : 'Llegan de SAI con el migrador, o créelos aquí'} />
+            text={rows.length ? 'Ningún vendedor coincide con la búsqueda' : 'Los trae el migrador, o créelos aquí'} />
         ) : (
           <table className="dt">
             <thead>
-              <tr><th>Vendedor</th><th className="hide-mobile">Identificación</th><th className="hide-mobile">Teléfono</th><th>Estado</th><th>SAI</th><th aria-label="Editar" /></tr>
+              <tr><th>Vendedor</th><th className="hide-mobile">Identificación</th><th className="hide-mobile">Teléfono</th><th>Estado</th><th>Sincronización</th><th aria-label="Editar" /></tr>
             </thead>
             <tbody>
               {visible.map((s) => (
@@ -186,7 +186,7 @@ export default function Salesmen() {
                   <td className="hide-mobile">{s.identification || <span className="muted">—</span>}</td>
                   <td className="hide-mobile">{s.phone || <span className="muted">—</span>}</td>
                   <td>{s.is_active ? <span className="pill pill-paid"><span className="pill-dot" />Activo</span> : <span className="pill pill-cancelled"><span className="pill-dot" />Inactivo</span>}</td>
-                  <td><SaiState s={s} /></td>
+                  <td><SyncState s={s} /></td>
                   <td className="row-go"><IconEdit width={18} height={18} /></td>
                 </tr>
               ))}

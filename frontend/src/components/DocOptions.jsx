@@ -3,9 +3,9 @@ import { money } from '../format'
 import { api, getTenant } from '../api'
 
 /**
- * Tipo de documento (TIPDOC), bodega y lista de precios de un pedido o una factura.
+ * Tipo de documento, bodega y lista de precios de un pedido o una factura.
  * No se eligen en el documento: salen de la configuración del usuario (Usuarios) y de su usuario de
- * facturación de SAI (FATIPDOC: PREFIJO / TIPO_PE y BODEGA). Aquí solo se muestran.
+ * facturación (sus tipos de documento y su bodega). Aquí solo se muestran.
  */
 export function useDocOptions(kind) {
   const [types, setTypes] = useState([])
@@ -70,7 +70,7 @@ export function priceIn(item, list) {
   return pl ? Number(pl.price) : Number(item.unit_price ?? 0)
 }
 
-// Nivel del cliente en SAI (CUST.NIVEL) -> lista de precios (igual que el backend)
+// Nivel del cliente -> lista de precios (igual que el backend)
 const LEVEL_TO_LIST = { 1: 'PRICE', 2: 'PRICE1', 3: 'PRICE2', 4: 'PRICE3', 5: 'PRICE4', 6: 'PRICE5' }
 
 /** Lista de precios del usuario: la fija de su configuración o, con "C", la del nivel del cliente */
@@ -90,7 +90,7 @@ export function priceFor(item, list) {
 
 /** Bodega que se propone en cada ítem: la del usuario o la de su usuario de facturación */
 export function defaultWarehouse(user, options) {
-  return user?.warehouse || options.billingUsers.find((b) => b.code === user?.sai_user)?.warehouse || ''
+  return user?.warehouse || options.billingUsers.find((b) => b.code === user?.billing_user)?.warehouse || ''
 }
 
 const whLabel = (w) => (w.name && w.name !== w.code ? `${w.code} · ${w.name}` : w.code)
@@ -155,9 +155,9 @@ function Info({ label, value, hint }) {
 }
 
 /**
- * Tipo de documento de SAI (combo con todos los tipos disponibles: TIPDOC con TIPO 'FA' o 'PE').
- * Por defecto el del usuario de facturación; el documento se graba en SAI con el que quede elegido.
- * El usuario de facturación solo lo asocia en SAI (bodega, sucursal, usuario).
+ * Tipo de documento (combo con todos los tipos disponibles).
+ * Por defecto el del usuario de facturación; el documento se graba con el que quede elegido.
+ * El usuario de facturación solo aporta bodega, sucursal y usuario.
  */
 export default function DocInfo({ kind, options, user, docType, onDocType, disabled }) {
   const { types } = options
@@ -165,12 +165,12 @@ export default function DocInfo({ kind, options, user, docType, onDocType, disab
   const type = types.find((t) => t.code === typeCode)
   const noun = kind === 'invoice' ? 'factura' : 'pedido'
   return (
-    <div className="doc-info" aria-label={`Datos del ${noun} en SAI`}>
+    <div className="doc-info" aria-label={`Datos del documento: ${noun}`}>
       {onDocType && types.length > 0 ? (
         <label className="doc-info-item doc-type-pick">
           <span>Tipo de {noun}</span>
           <select value={typeCode} onChange={(e) => onDocType(e.target.value)} disabled={disabled}
-            aria-label={`Tipo de ${noun} en SAI`}>
+            aria-label={`Tipo de ${noun}`}>
             {typeCode && !type && <option value={typeCode}>{typeCode}</option>}
             {types.map((t) => (
               <option key={t.code} value={t.code}>{t.code} · {t.name}{t.is_default ? ' (por defecto)' : ''}</option>
@@ -178,10 +178,10 @@ export default function DocInfo({ kind, options, user, docType, onDocType, disab
           </select>
         </label>
       ) : (
-        <Info label={`Tipo de ${noun}`} value={type ? `${type.code} · ${type.name}` : (typeCode || 'El de SAI')} />
+        <Info label={`Tipo de ${noun}`} value={type ? `${type.code} · ${type.name}` : (typeCode || 'Por defecto')} />
       )}
-      <Info label="Usuario SAI" value={user?.sai_user || 'El del tipo'}
-        hint="Usuario de facturación de SAI (FATIPDOC) asignado en Usuarios" />
+      <Info label="Usuario de facturación" value={user?.billing_user || 'El del tipo'}
+        hint="Usuario de facturación asignado en Usuarios" />
     </div>
   )
 }

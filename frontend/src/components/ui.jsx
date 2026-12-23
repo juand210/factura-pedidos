@@ -43,16 +43,16 @@ export function StatusPill({ status, kind = 'invoice' }) {
   )
 }
 
-/** Estado de la migración de la factura (o del pedido) a SAI (Firebird) */
-export function SaiBadge({ invoice, compact = false, noun = 'Factura' }) {
+/** Estado de sincronización de la factura (o del pedido) */
+export function SyncBadge({ invoice, compact = false, noun = 'Factura' }) {
   if (invoice.status === 'cancelled' && invoice.migration_status !== 'migrated') return null
   if (invoice.migration_status === 'migrated') {
-    return <span className="sai sai-ok" title={noun === 'Pedido' ? 'Pedido grabado en SAI' : 'Factura grabada en SAI'}>{compact ? '' : 'En SAI '}{invoice.migration_ref}</span>
+    return <span className="sync sync-ok" title={noun === 'Pedido' ? 'Pedido sincronizado' : 'Factura sincronizada'}>{compact ? '' : `${noun === 'Pedido' ? 'Sincronizado' : 'Sincronizada'} · `}{invoice.migration_ref}</span>
   }
   if (invoice.migration_status === 'error') {
-    return <span className="sai sai-error" title="El último intento de migrar a SAI falló">{compact ? 'Error SAI' : 'Error al pasar a SAI'}</span>
+    return <span className="sync sync-error" title="El último intento de sincronizar falló">{compact ? 'Error sinc.' : 'Error al sincronizar'}</span>
   }
-  return <span className="sai sai-pending" title="Aún no se ha grabado en SAI">{compact ? 'Pend. SAI' : 'Pendiente de pasar a SAI'}</span>
+  return <span className="sync sync-pending" title="Aún no se ha sincronizado">{compact ? 'Por sincronizar' : 'Pendiente de sincronizar'}</span>
 }
 
 export function Avatar({ name, size = 'md' }) {

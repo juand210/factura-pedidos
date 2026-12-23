@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.schemas.common import Money, ORMModel
+from app.schemas.common import Money, ORMModel, PublicText
 from app.schemas.catalog import PaymentMethodOut, PriceListOut
 from app.schemas.payment import PaymentIn, PaymentOut
 
@@ -127,7 +127,7 @@ class InvoiceOut(InvoiceSummaryOut):
     discount_total: Money
     tax_total: Money
     created_at: datetime
-    migration_error: str | None = None
+    migration_error: PublicText = None
     migrated_at: datetime | None = None
     credit_method: PaymentMethodOut | None = None
     credit_parts: list[CreditPartOut] | None = None

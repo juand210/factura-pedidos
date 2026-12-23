@@ -114,7 +114,7 @@ def resolve_doc_type(db: Session, code: str | None, kind: str, user: User | None
     if code:
         match = next((t for t in types if t.code.upper() == code.upper()), None)
         if match is None:
-            raise _unprocessable(f"El tipo de {KIND_NAME[kind]} {code} no existe en SAI")
+            raise _unprocessable(f"El tipo de {KIND_NAME[kind]} {code} no existe")
         return match.code
     from app.services.settings_service import get_settings
     bu = billing_user_for(db, user)
@@ -149,7 +149,7 @@ def resolve_warehouse(db: Session, code: str | None) -> str | None:
     if known:
         match = next((k for k in known if k.upper() == code.upper()), None)
         if match is None:
-            raise _unprocessable(f"La bodega {code} no existe en SAI")
+            raise _unprocessable(f"La bodega {code} no existe")
         return match
     return code
 
@@ -311,7 +311,7 @@ def _ensure_editable(order: OrderHeader, action: str) -> None:
     if order.status == OrderStatus.CANCELLED.value:
         raise _conflict(f"El pedido está anulado: no se puede {action}")
     if order.migration_status == MigrationStatus.MIGRATED.value:
-        raise _conflict(f"El pedido ya está en SAI ({order.migration_ref}): no se puede {action}")
+        raise _conflict(f"El pedido ya está sincronizado ({order.migration_ref}): no se puede {action}")
     if any((d.invoiced_qty or 0) > 0 for d in order.details):
         raise _conflict(f"El pedido ya tiene facturas: no se puede {action}")
 

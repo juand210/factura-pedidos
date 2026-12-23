@@ -9,7 +9,7 @@ import { PRICE_LISTS } from '../format'
 
 const blank = {
   username: '', full_name: '', password: '', is_admin: false, is_active: true,
-  salesman_code: '', warehouse: '', price_list: '', sai_user: '', own_customers_only: false,
+  salesman_code: '', warehouse: '', price_list: '', billing_user: '', own_customers_only: false,
 }
 const priceListName = (code) => PRICE_LISTS.find(([c]) => c === (code || ''))?.[1] ?? code
 
@@ -23,7 +23,7 @@ export function Switch({ checked, onChange, children }) {
   )
 }
 
-/** Alta / edición de usuario con su configuración de vendedor (FATIPDOC de la app de pedidos) */
+/** Alta / edición de usuario con su configuración de vendedor */
 function UserDialog({ user, salesmen, warehouses, billingUsers, onClose, onSaved }) {
   const editing = !!user.id
   const [f, setF] = useState({
@@ -33,7 +33,7 @@ function UserDialog({ user, salesmen, warehouses, billingUsers, onClose, onSaved
     salesman_code: user.salesman_code ?? '',
     warehouse: user.warehouse ?? '',
     price_list: user.price_list ?? '',
-    sai_user: user.sai_user ?? '',
+    billing_user: user.billing_user ?? '',
   })
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -47,7 +47,7 @@ function UserDialog({ user, salesmen, warehouses, billingUsers, onClose, onSaved
       salesman_code: f.salesman_code === '' ? null : Number(f.salesman_code),
       warehouse: f.warehouse.trim() || null,
       price_list: f.price_list || null,
-      sai_user: f.sai_user || null,
+      billing_user: f.billing_user || null,
       own_customers_only: f.own_customers_only,
     }
     const body = editing
@@ -85,13 +85,13 @@ function UserDialog({ user, salesmen, warehouses, billingUsers, onClose, onSaved
           </label>
         </div>
 
-        <h4 className="modal-sub">SAI</h4>
+        <h4 className="modal-sub">Facturación</h4>
         <div className="fields">
           <label className="field span-2">
-            <span>Usuario de facturación (FATIPDOC)</span>
-            <select value={f.sai_user} onChange={(e) => set('sai_user')(e.target.value)}>
+            <span>Usuario de facturación</span>
+            <select value={f.billing_user} onChange={(e) => set('billing_user')(e.target.value)}>
               <option value="">Sin asignar (usa el tipo de la configuración)</option>
-              {f.sai_user && !billingUsers.some((b) => b.code === f.sai_user) && <option value={f.sai_user}>{f.sai_user} (no está en SAI)</option>}
+              {f.billing_user && !billingUsers.some((b) => b.code === f.billing_user) && <option value={f.billing_user}>{f.billing_user} (no existe)</option>}
               {billingUsers.map((b) => (
                 <option key={b.code} value={b.code}>
                   {b.code}{b.name && b.name !== `Usuario ${b.code}` ? ` · ${b.name}` : ''}
@@ -99,14 +99,14 @@ function UserDialog({ user, salesmen, warehouses, billingUsers, onClose, onSaved
                 </option>
               ))}
             </select>
-            <small className="muted">Con este usuario se graban en SAI sus facturas y pedidos. Sus facturas salen siempre con el tipo de factura de este usuario; el tipo de pedido sí se puede elegir.</small>
+            <small className="muted">Con este usuario se graban sus facturas y pedidos. Sus facturas salen siempre con el tipo de factura de este usuario; el tipo de pedido sí se puede elegir.</small>
           </label>
         </div>
 
         <h4 className="modal-sub">Pedidos</h4>
         <div className="fields">
           <label className="field">
-            <span>Vendedor de SAI</span>
+            <span>Vendedor</span>
             <select value={f.salesman_code} onChange={(e) => set('salesman_code')(e.target.value)}>
               <option value="">Sin vendedor</option>
               {salesmen.map((s) => <option key={s.code} value={s.code}>{s.code} · {s.name}{s.is_active ? '' : ' (inactivo)'}</option>)}
@@ -190,7 +190,7 @@ export default function Users() {
         ) : (
           <table className="dt">
             <thead>
-              <tr><th>Usuario</th><th className="hide-mobile">Usuario SAI</th><th>Vendedor</th><th className="hide-mobile">Lista de precios</th><th className="hide-mobile">Bodega</th><th>Estado</th><th aria-label="Editar" /></tr>
+              <tr><th>Usuario</th><th className="hide-mobile">Usuario de facturación</th><th>Vendedor</th><th className="hide-mobile">Lista de precios</th><th className="hide-mobile">Bodega</th><th>Estado</th><th aria-label="Editar" /></tr>
             </thead>
             <tbody>
               {users.map((u) => (
@@ -204,7 +204,7 @@ export default function Users() {
                       </div>
                     </div>
                   </td>
-                  <td className="hide-mobile">{u.sai_user || <span className="muted">—</span>}</td>
+                  <td className="hide-mobile">{u.billing_user || <span className="muted">—</span>}</td>
                   <td>
                     {u.salesman_code != null ? <>{u.salesman_code}{salesmanName(u.salesman_code) ? ` · ${salesmanName(u.salesman_code)}` : ''}</> : <span className="muted">—</span>}
                     {u.own_customers_only && <span className="muted small block">Solo sus clientes</span>}

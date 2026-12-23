@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { IconAlert, IconCalendar, IconChevronRight, IconInvoice, IconPlus, IconSearch, IconTrend, IconX } from '../components/icons'
-import { Avatar, EmptyState, Kpi, PageHeader, Pager, SaiBadge, SkeletonRows, StatusPill } from '../components/ui'
+import { Avatar, EmptyState, Kpi, PageHeader, Pager, SyncBadge, SkeletonRows, StatusPill } from '../components/ui'
 import { fdate, money, moneyCompact } from '../format'
 
 const PAGE = 20
@@ -140,7 +140,7 @@ export default function InvoiceList() {
                   <tr key={inv.id} className="clickable" onClick={() => navigate(`/invoices/${inv.id}`)}>
                     <td>
                       <span className="doc-number block">{inv.number}</span>
-                      <SaiBadge invoice={inv} compact /> <StatusPill status={inv.status} />
+                      <SyncBadge invoice={inv} compact /> <StatusPill status={inv.status} />
                     </td>
                     <td>
                       <div className="party">
@@ -166,7 +166,7 @@ export default function InvoiceList() {
                 <li key={inv.id}>
                   <Link to={`/invoices/${inv.id}`} className="m-card">
                     <div className="m-top">
-                      <span className="doc-number">{inv.number} <SaiBadge invoice={inv} compact /></span>
+                      <span className="doc-number">{inv.number} <SyncBadge invoice={inv} compact /></span>
                       <StatusPill status={inv.status} />
                     </div>
                     <div className="party">

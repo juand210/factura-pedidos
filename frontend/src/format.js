@@ -45,7 +45,7 @@ export const ORDER_STATUS = {
   cancelled: { label: 'Anulado', cls: 'pill-cancelled' },
 }
 
-// Listas de precios del vendedor (FATIPDOC.LISTA_PRECIOS de la app de pedidos)
+// Listas de precios del vendedor
 export const PRICE_LISTS = [
   ['', 'Precio de venta del ítem'],
   ['C', 'Según el nivel del cliente'],

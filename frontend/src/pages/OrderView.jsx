@@ -6,7 +6,7 @@ import {
   IconAlert, IconBan, IconBox, IconCalendar, IconClock, IconEdit, IconGift, IconInvoice, IconNote, IconPin, IconPrinter,
   IconUser, IconWallet,
 } from '../components/icons'
-import { Avatar, EmptyState, PageHeader, SaiBadge, StatusPill } from '../components/ui'
+import { Avatar, EmptyState, PageHeader, SyncBadge, StatusPill } from '../components/ui'
 import { STATUS, fdate, money, num } from '../format'
 
 const OP_TONE = { 'Creación': 'tone-green', 'Modificación': 'tone-blue', 'Anulación': 'tone-rose', 'Facturación': 'tone-sky', 'Sincronizado': 'tone-amber' }
@@ -22,7 +22,7 @@ function AuditEntry({ a }) {
           <strong>{a.operation}</strong>
           <span className="muted small">{new Date(a.created_at).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })}</span>
         </div>
-        <span className="muted small">{a.username || 'Sistema'}{a.changes?.invoice ? ` · Factura ${a.changes.invoice}` : ''}{a.changes?.sai ? ` · ${a.changes.sai}` : ''}</span>
+        <span className="muted small">{a.username || 'Sistema'}{a.changes?.invoice ? ` · Factura ${a.changes.invoice}` : ''}{a.changes?.ref ? ` · ${a.changes.ref}` : ''}</span>
         {header?.total?.before !== undefined && a.operation === 'Modificación' && (
           <span className="muted small">Total {money(header.total.before)} → {money(header.total.after)}</span>
         )}
@@ -60,7 +60,7 @@ export default function OrderView() {
   const cancel = async () => {
     const ok = await confirm({
       title: `¿Anular el pedido ${order.number}?`,
-      text: 'El pedido quedará anulado y no pasará a SAI ni se podrá facturar.',
+      text: 'El pedido quedará anulado y no se podrá facturar.',
       confirmText: 'Sí, anular',
       danger: true,
     })
@@ -79,9 +79,9 @@ export default function OrderView() {
   }
 
   const cancelled = order.status === 'cancelled'
-  const inSai = order.migration_status === 'migrated'
-  const editable = !cancelled && !inSai && order.status === 'open'
-  const invoiceable = inSai && (order.status === 'open' || order.status === 'partial')
+  const isSynced = order.migration_status === 'migrated'
+  const editable = !cancelled && !isSynced && order.status === 'open'
+  const invoiceable = isSynced && (order.status === 'open' || order.status === 'partial')
   const qtyTotal = order.details.reduce((s, d) => s + Number(d.quantity), 0)
   const qtyInvoiced = order.details.reduce((s, d) => s + Number(d.invoiced_qty), 0)
   const pct = qtyTotal > 0 ? Math.min(100, Math.round((qtyInvoiced / qtyTotal) * 100)) : 0
@@ -112,18 +112,18 @@ export default function OrderView() {
 
       {error && <div className="alert"><IconAlert width={18} height={18} /> {error}</div>}
       {order.migration_status === 'error' && order.migration_error && (
-        <div className="alert alert-warn"><IconAlert width={18} height={18} /> <span>No se ha podido pasar a SAI: {order.migration_error}</span></div>
+        <div className="alert alert-warn"><IconAlert width={18} height={18} /> <span>No se ha podido sincronizar: {order.migration_error}</span></div>
       )}
-      {!cancelled && !inSai && order.migration_status !== 'error' && (
+      {!cancelled && !isSynced && order.migration_status !== 'error' && (
         <div className="alert alert-info no-print">
           <IconClock width={18} height={18} />
-          <span>El pedido se puede facturar cuando el migrador lo pase a SAI. Mientras tanto aún se puede modificar.</span>
+          <span>El pedido se puede facturar cuando el migrador lo sincronice. Mientras tanto aún se puede modificar.</span>
         </div>
       )}
 
       {/* Encabezado solo para impresión */}
       <div className="print-only print-head">
-        <h1>Pedido {order.number}{order.migration_ref ? ` · SAI ${order.migration_ref}` : ''}</h1>
+        <h1>Pedido {order.number}{order.migration_ref ? ` · Doc. ${order.migration_ref}` : ''}</h1>
         <p>{fdate(order.order_date)} · Vendedor: {order.created_by.full_name || order.created_by.username}{order.salesman_code ? ` (${order.salesman_code})` : ''}</p>
       </div>
 
@@ -131,7 +131,7 @@ export default function OrderView() {
         <div className="ih-left">
           <div className="ih-pills">
             <StatusPill status={order.status} kind="order" />
-            <SaiBadge invoice={order} noun="Pedido" />
+            <SyncBadge invoice={order} noun="Pedido" />
           </div>
           <div className="ih-client">
             <Avatar name={order.third_party.name} size="lg" />
@@ -242,7 +242,7 @@ export default function OrderView() {
             </div>
             {order.invoices.length === 0 ? (
               <EmptyState icon={<IconInvoice width={22} height={22} />} title="Sin facturar"
-                text={inSai ? 'Usa "Facturar" o carga el pedido desde una factura nueva.' : 'Se podrá facturar cuando esté en SAI.'} />
+                text={isSynced ? 'Usa "Facturar" o carga el pedido desde una factura nueva.' : 'Se podrá facturar cuando esté sincronizado.'} />
             ) : (
               <ul className="timeline">
                 {order.invoices.map((inv) => (
@@ -253,7 +253,7 @@ export default function OrderView() {
                         <Link to={`/invoices/${inv.id}`}><strong>{inv.number}</strong></Link>
                         <strong className="tl-amount">{money(inv.total)}</strong>
                       </div>
-                      <span className="muted small">{[STATUS[inv.status]?.label, inv.migration_ref && `SAI ${inv.migration_ref}`].filter(Boolean).join(' · ')}</span>
+                      <span className="muted small">{[STATUS[inv.status]?.label, inv.migration_ref && `Doc. ${inv.migration_ref}`].filter(Boolean).join(' · ')}</span>
                     </div>
                   </li>
                 ))}

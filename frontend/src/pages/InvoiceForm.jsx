@@ -104,7 +104,7 @@ export default function InvoiceForm() {
   const docOptions = useDocOptions('invoice')
   const fetchItems = (search) => api('/items', { params: { search, limit: 50, in_stock: true } })
     .then((rows) => expandByWarehouse(rows, defaultWarehouse(me, docOptions)))
-  // Salen del usuario (Usuarios) y de su usuario de facturación de SAI; no se cambian en la factura.
+  // Salen del usuario (Usuarios) y de su usuario de facturación; no se cambian en la factura.
   // Al editar se conservan los que tiene guardados la factura.
   // El tipo de factura no se elige: es el PREFIJO del usuario de facturación (lo asigna el servidor)
   const [docType, setDocType] = useState('')     // solo al editar: el que tiene guardado
@@ -182,7 +182,7 @@ export default function InvoiceForm() {
       .catch((e) => setError(e.message))
   }, [orderParam, editing]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Pedidos del cliente listos para facturar (ya sincronizados con SAI)
+  // Pedidos del cliente listos para facturar (ya sincronizados)
   useEffect(() => {
     setOrders(null)
     if (!thirdParty || editing) return
@@ -259,7 +259,7 @@ export default function InvoiceForm() {
     }
   }, [parts, totals.total])
 
-  // Factura nueva: se propone la forma de pago del cliente en SAI
+  // Factura nueva: se propone la forma de pago del cliente
   useEffect(() => {
     if (editing || !thirdParty || !methods.length || order) return
     const m = methods.find((x) => x.code === thirdParty.payment_method_code)
@@ -454,7 +454,7 @@ export default function InvoiceForm() {
               <SectionHead
                 icon={<IconCart />}
                 title="Pedido"
-                subtitle={order ? 'Se facturan las cantidades pendientes del pedido' : 'El cliente tiene pedidos en SAI pendientes por facturar'}
+                subtitle={order ? 'Se facturan las cantidades pendientes del pedido' : 'El cliente tiene pedidos pendientes por facturar'}
                 action={order && !disabled && !editing && (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={unloadOrder}><IconX width={16} height={16} /> Quitar</button>
                 )}
@@ -463,7 +463,7 @@ export default function InvoiceForm() {
                 <div className="client-card">
                   <span className="section-icon tone-sky"><IconCart /></span>
                   <div>
-                    <strong>Pedido {order.number}{order.migration_ref ? ` · SAI ${order.migration_ref}` : ''}</strong>
+                    <strong>Pedido {order.number}{order.migration_ref ? ` · Doc. ${order.migration_ref}` : ''}</strong>
                     <span>{order.order_date ? fdate(order.order_date) : ''}{order.total !== undefined ? ` · ${money(order.total)}` : ''}</span>
                   </div>
                   <span className="client-ok"><IconCheck width={16} height={16} /></span>
@@ -473,7 +473,7 @@ export default function InvoiceForm() {
                   {orders.map((o) => (
                     <button type="button" key={o.id} className="method order-opt" onClick={() => loadOrder(o)} disabled={disabled}>
                       <strong>{o.number}</strong>
-                      <span className="muted small">SAI {o.migration_ref} · {fdate(o.order_date)}</span>
+                      <span className="muted small">Doc. {o.migration_ref} · {fdate(o.order_date)}</span>
                       <span className="order-opt-total">{money(o.total)}</span>
                       <span className="chip chip-sm">Cargar</span>
                     </button>
@@ -547,7 +547,7 @@ export default function InvoiceForm() {
                     )}
                     {l.item?.is_inventory && (
                       <span className={`stock-hint ${Number(l.quantity) > lineStock(l.item, l.warehouse) ? 'low' : ''}`}
-                        title={l.warehouse ? `Existencias en SAI en la bodega ${l.warehouse}` : 'Existencias en SAI (ITEMACT)'}>
+                        title={l.warehouse ? `Existencias en la bodega ${l.warehouse}` : 'Existencias'}>
                         Disponible{l.warehouse ? ` en ${l.warehouse}` : ''}: {num(lineStock(l.item, l.warehouse))}
                       </span>
                     )}
@@ -558,8 +558,8 @@ export default function InvoiceForm() {
                   </div>
                   <label className="lc lc-desc">
                     <span className="lc-label">Descripción</span>
-                    {/* La descripción es la del ítem en SAI: no se modifica */}
-                    <input value={l.description} readOnly tabIndex={-1} className="input-readonly" title="Descripción del ítem en SAI" disabled={disabled} />
+                    {/* La descripción es la del ítem: no se modifica */}
+                    <input value={l.description} readOnly tabIndex={-1} className="input-readonly" title="Descripción del ítem (no se modifica)" disabled={disabled} />
                   </label>
                   <label className="lc lc-qty">
                     <span className="lc-label">Cantidad</span>
@@ -617,7 +617,7 @@ export default function InvoiceForm() {
               <SectionHead
                 icon={<IconWallet />}
                 title="Formas de pago"
-                subtitle="Obligatorio: elige una o varias formas de pago de SAI y el valor de cada una."
+                subtitle="Obligatorio: elige una o varias formas de pago y el valor de cada una."
               />
               <div className="method-grid">
                 {methods.map((m) => {
@@ -631,7 +631,7 @@ export default function InvoiceForm() {
                   )
                 })}
               </div>
-              {methods.length === 0 && <p className="muted small">No hay formas de pago: se cargan desde SAI con el migrador.</p>}
+              {methods.length === 0 && <p className="muted small">No hay formas de pago: las carga el migrador.</p>}
 
               {parts.length > 0 && (
                 <div className="fp-rows">

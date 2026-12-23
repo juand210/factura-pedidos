@@ -29,7 +29,7 @@ export function AuthProvider({ children }) {
     setUser(await api('/auth/me'))
   }
 
-  // Vuelve a leer el usuario: su bodega, lista de precios o usuario de SAI pudieron cambiar en Usuarios
+  // Vuelve a leer el usuario: su bodega, lista de precios o usuario de facturación pudieron cambiar en Usuarios
   const refresh = useCallback(() => api('/auth/me').then(setUser).catch(() => {}), [])
 
   return <AuthContext.Provider value={{ user, loading, login, logout, refresh }}>{children}</AuthContext.Provider>

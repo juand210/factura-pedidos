@@ -42,7 +42,7 @@ function HeroPreview() {
             <strong>FV-000128</strong>
             <small>Comercializadora Andina</small>
           </div>
-          <span className="ci-pill">En SAI</span>
+          <span className="ci-pill">Emitida</span>
         </div>
         <div className="ci-lines">
           <div><span /><b /></div>
@@ -71,7 +71,7 @@ function HeroPreview() {
 export default function Login() {
   const { user, login } = useAuth()
   const tenant = useTenant()
-  // Marca de la empresa (datos de SAI y logo del administrador); sin ellos, lo genérico
+  // Marca de la empresa (sus datos y el logo del administrador); sin ellos, lo genérico
   const companyName = tenant?.company_name || 'App Facturas'
   const companySub = tenant?.city || ''  // sin NIT en el login
   const navigate = useNavigate()
@@ -138,14 +138,14 @@ export default function Login() {
             <h1>
               Haz tus pedidos y facturas <span className="grad">en un solo lugar.</span>
             </h1>
-            <p>Crea pedidos y facturas en segundos y conoce la cartera de cada cliente directo de SAI.</p>
+            <p>Crea pedidos y facturas en segundos y conoce la cartera de cada cliente al instante.</p>
           </div>
 
           <HeroPreview />
 
           <ul className="hero-features">
             <li><span><IconInvoice width={18} height={18} /></span>Facturas con cálculo automático de IVA y descuentos</li>
-            <li><span><IconWallet width={18} height={18} /></span>Clientes, existencias y cartera desde SAI</li>
+            <li><span><IconWallet width={18} height={18} /></span>Clientes, existencias y cartera siempre al día</li>
             <li><span><IconShield width={18} height={18} /></span>Acceso seguro con token y bloqueo por intentos</li>
           </ul>
         </div>

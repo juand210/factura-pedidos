@@ -78,7 +78,7 @@ def delete_salesman(code: int, db: Session = Depends(get_db)):
     s = _get_or_404(db, code)
     if s.in_sai:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,
-                            detail="El vendedor ya está en SAI: no se puede borrar, desactívelo")
+                            detail="El vendedor ya está sincronizado: no se puede borrar, desactívelo")
     used = db.scalar(select(User.id).where(User.salesman_code == code).limit(1)) \
         or db.scalar(select(ThirdParty.id).where(ThirdParty.salesman_code == code).limit(1)) \
         or db.scalar(select(OrderHeader.id).where(OrderHeader.salesman_code == code).limit(1))

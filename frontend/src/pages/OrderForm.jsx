@@ -56,12 +56,12 @@ function SectionHead({ icon, title, subtitle, action }) {
   )
 }
 
-/** Cartera del cliente en SAI: total, vencido y documentos con saldo */
+/** Cartera del cliente: total, vencido y documentos con saldo */
 function Cartera({ data }) {
   const [open, setOpen] = useState(false)
   if (!data) return <div className="cartera"><span className="sk sk-line" style={{ width: '60%' }} /></div>
   if (data.items.length === 0) {
-    return <div className="cartera cartera-ok"><IconCheck width={16} height={16} /> El cliente no tiene cartera pendiente en SAI</div>
+    return <div className="cartera cartera-ok"><IconCheck width={16} height={16} /> El cliente no tiene cartera pendiente</div>
   }
   const now = today()
   return (
@@ -99,7 +99,7 @@ function Cartera({ data }) {
           </tbody>
         </table>
       )}
-      {data.updated_at && <small className="muted">Actualizada desde SAI: {new Date(data.updated_at).toLocaleString('es-CO')}</small>}
+      {data.updated_at && <small className="muted">Actualizada: {new Date(data.updated_at).toLocaleString('es-CO')}</small>}
     </div>
   )
 }
@@ -124,7 +124,7 @@ export default function OrderForm() {
   const docOptions = useDocOptions('order')
   // Tipo elegido en el listado (nuevo documento); al editar, el que tiene guardado
   const selectedType = useSelectedDocType('order').selected
-  // Salen del usuario (Usuarios) y de su usuario de facturación de SAI; no se cambian en el pedido.
+  // Salen del usuario (Usuarios) y de su usuario de facturación; no se cambian en el pedido.
   // Al editar se conservan los que tiene guardados el pedido.
   const [docType, setDocType] = useState('')     // '' = PREFIJO/TIPO_PE del usuario de facturación
   const [warehouse, setWarehouse] = useState('') // '' = la del usuario / la de su usuario de facturación
@@ -148,7 +148,7 @@ export default function OrderForm() {
     api(`/orders/${id}`)
       .then((o) => {
         if (o.status === 'cancelled') setLocked('El pedido está anulado y no se puede modificar.')
-        else if (o.migration_status === 'migrated') setLocked(`El pedido ya está en SAI (${o.migration_ref}) y no se puede modificar.`)
+        else if (o.migration_status === 'migrated') setLocked(`El pedido ya está sincronizado (${o.migration_ref}) y no se puede modificar.`)
         else if (o.status !== 'open') setLocked('El pedido ya tiene cantidades facturadas y no se puede modificar.')
         setNumber(o.number)
         setThirdParty(o.third_party)
@@ -189,7 +189,7 @@ export default function OrderForm() {
     api(`/third-parties/${thirdParty.id}/receivables`).then(setCartera).catch(() => setCartera({ items: [], total: 0, overdue: 0, overdue_count: 0 }))
   }, [thirdParty?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Forma de pago por defecto: la del cliente en SAI
+  // Forma de pago por defecto: la del cliente
   useEffect(() => {
     if (editing || !thirdParty || !methods.length) return
     const m = methods.find((x) => x.code === thirdParty.payment_method_code)
@@ -329,7 +329,7 @@ export default function OrderForm() {
       <PageHeader
         back={editing ? { to: `/orders/${id}`, label: `Volver a ${number || 'el pedido'}` } : { to: '/orders', label: 'Pedidos' }}
         title={editing ? `Editar ${number}` : 'Nuevo pedido'}
-        subtitle={editing ? 'Se puede modificar mientras no haya pasado a SAI' : wizard ? 'Pedido en 3 pasos: cliente, ítems y entrega' : 'Elige el cliente, agrega los ítems y confirma la entrega'}
+        subtitle={editing ? 'Se puede modificar mientras no se haya sincronizado' : wizard ? 'Pedido en 3 pasos: cliente, ítems y entrega' : 'Elige el cliente, agrega los ítems y confirma la entrega'}
       />
 
       <DocInfo kind="order" options={docOptions} user={me} docType={editing ? docType : selectedType} />
@@ -445,7 +445,7 @@ export default function OrderForm() {
                       />
                       {l.item?.is_inventory && (
                         <span className={`stock-hint ${Number(l.quantity) > lineStock(l.item, l.warehouse) ? 'low' : ''}`}
-                          title={l.warehouse ? `Existencias en SAI en la bodega ${l.warehouse}` : 'Existencias en SAI'}>
+                          title={l.warehouse ? `Existencias en la bodega ${l.warehouse}` : 'Existencias'}>
                           Disponible{l.warehouse ? ` en ${l.warehouse}` : ''}: {num(lineStock(l.item, l.warehouse))}
                         </span>
                       )}
@@ -529,7 +529,7 @@ export default function OrderForm() {
             </section>
 
             <section className="section">
-              <SectionHead icon={<IconWallet />} title="Forma de pago" subtitle="Obligatoria · por defecto la del cliente en SAI" />
+              <SectionHead icon={<IconWallet />} title="Forma de pago" subtitle="Obligatoria · por defecto la del cliente" />
               <div className="method-grid">
                 {methods.map((m) => (
                   <button type="button" key={m.id} disabled={disabled}
@@ -539,7 +539,7 @@ export default function OrderForm() {
                   </button>
                 ))}
               </div>
-              {methods.length === 0 && <p className="muted small">No hay formas de pago: se cargan desde SAI con el migrador.</p>}
+              {methods.length === 0 && <p className="muted small">No hay formas de pago: las carga el migrador.</p>}
             </section>
           </>)}
 

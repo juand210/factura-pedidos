@@ -1,10 +1,10 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.schemas.catalog import PaymentMethodOut
-from app.schemas.common import Money, ORMModel
+from app.schemas.common import Money, ORMModel, PublicText
 from app.schemas.invoice import ItemRef, ThirdPartyRef
 
 MAX_AMOUNT = Decimal("9999999999999999")
@@ -97,7 +97,7 @@ class OrderOut(OrderSummaryOut):
     doc_type: str | None = None
     payment_method: PaymentMethodOut | None = None
     created_at: datetime
-    migration_error: str | None = None
+    migration_error: PublicText = None
     migrated_at: datetime | None = None
     details: list[OrderDetailOut]
     branch: dict | None = None          # dirección de envío elegida
@@ -124,3 +124,9 @@ class OrderAuditOut(ORMModel):
     username: str | None = None
     created_at: datetime
     changes: dict
+
+    @field_validator("changes")
+    @classmethod
+    def _changes(cls, v: dict) -> dict:
+        # "sai" (documento que asignó el sistema contable) se entrega como "ref"
+        return {("ref" if k == "sai" else k): val for k, val in (v or {}).items()}

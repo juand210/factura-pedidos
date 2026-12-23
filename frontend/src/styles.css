@@ -386,18 +386,18 @@ input[type='date'] { min-width: 0; }
 
 .only-mobile { display: none; }
 
-/* Estado de migración a SAI */
-.sai {
+/* Estado de sincronización */
+.sync {
   display: inline-flex; align-items: center; gap: 5px; margin-top: 3px;
   padding: 2px 8px; border-radius: 6px; font-size: .7rem; font-weight: 700; white-space: nowrap;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
 }
-.sai::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.sai-ok { background: var(--tone-green-bg); color: var(--tone-green-fg); }
-.sai-pending { background: var(--surface-3); color: var(--muted); }
-.sai-error { background: var(--danger-soft); color: var(--danger); }
+.sync::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.sync-ok { background: var(--tone-green-bg); color: var(--tone-green-fg); }
+.sync-pending { background: var(--surface-3); color: var(--muted); }
+.sync-error { background: var(--danger-soft); color: var(--danger); }
 .ih-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ih-pills .sai { margin-top: 0; padding: 4px 10px; border-radius: 999px; font-size: .74rem; }
+.ih-pills .sync { margin-top: 0; padding: 4px 10px; border-radius: 999px; font-size: .74rem; }
 
 /* Esqueleto de carga */
 .sk-list { padding: 8px 16px; }
@@ -563,7 +563,7 @@ input[type='date'] { min-width: 0; }
 .wizard-nav .btn-primary { flex: 1.6; }
 .sum-hint { margin: 0; text-align: center; }
 
-/* Existencias del ítem (SAI) */
+/* Existencias del ítem */
 .stock-hint { margin-top: 4px; font-size: .72rem; font-weight: 600; color: var(--success); }
 .stock-hint.low { color: var(--warn); }
 .stock-hint.low::after { content: ' · supera las existencias'; font-weight: 500; }
@@ -831,7 +831,7 @@ input[type='date'] { min-width: 0; }
 .alert-info { background: var(--primary-soft); color: var(--primary-text); border-color: transparent; }
 .opt-price { flex: none; font-size: .8rem; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
 
-/* Cartera del cliente (SAI) */
+/* Cartera del cliente */
 .cartera { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; padding: 14px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); }
 .cartera-ok { flex-direction: row; align-items: center; gap: 8px; font-size: .84rem; font-weight: 600; color: var(--success); }
 .cartera-due { border-color: var(--warn-border); background: var(--warn-soft); }
@@ -907,7 +907,7 @@ input[type='date'] { min-width: 0; }
 .fields-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 900px) { .fields-3 { grid-template-columns: 1fr; } }
 
-/* Datos del documento en SAI (solo lectura: salen del usuario y su usuario de facturación) */
+/* Datos del documento (solo lectura: salen del usuario y su usuario de facturación) */
 .doc-info { display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 18px; }
 .doc-info-item {
   display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 999px;
@@ -948,7 +948,7 @@ input[type='date'] { min-width: 0; }
   .fp-amount, .fp-ref { grid-column: 1 / -1; }
 }
 
-/* Marca de la empresa: logo (lo cambia el administrador) y datos de SAI (SYS) */
+/* Marca de la empresa: logo (lo cambia el administrador) y sus datos */
 .company-brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .company-brand .brand-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
 .company-brand .brand-text strong { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

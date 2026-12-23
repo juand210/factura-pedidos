@@ -7,7 +7,7 @@ import { Logo } from './icons'
 const EVENT = 'company-updated'
 const MAX_SIDE = 256 // el logo se guarda reducido (px del lado mayor)
 
-/** Datos de la empresa (SAI: tabla SYS) y logo (lo sube el administrador) */
+/** Datos de la empresa (los trae el migrador) y logo (lo sube el administrador) */
 export function useCompany() {
   const [company, setCompany] = useState(null)
   useEffect(() => {
