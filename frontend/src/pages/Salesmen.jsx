@@ -5,7 +5,8 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { IconAlert, IconBadge, IconCheck, IconEdit, IconPlus, IconSearch, IconTrash, IconUsers } from '../components/icons'
 import { Avatar, EmptyState, PageHeader, SkeletonRows } from '../components/ui'
-import { Switch } from './Users'
+import { MOBILE_QUERY } from '../useMediaQuery'
+import { ActivePill, SettingsTabs, Switch } from './Users'
 
 const blank = { code: '', name: '', phone: '', identification: '', is_active: true }
 
@@ -19,7 +20,7 @@ function SyncState({ s }) {
   return <span className="pill pill-paid"><span className="pill-dot" />Sincronizado</span>
 }
 
-/** Alta / edición de un vendedor  */
+/** Alta / edición de un vendedor */
 function SalesmanDialog({ salesman, onClose, onSaved }) {
   const editing = salesman.code !== undefined && salesman.code !== ''
   const [f, setF] = useState({ ...blank, ...salesman, phone: salesman.phone ?? '', identification: salesman.identification ?? '' })
@@ -69,8 +70,8 @@ function SalesmanDialog({ salesman, onClose, onSaved }) {
         <h3 id="ven-title">{editing ? `Editar vendedor ${salesman.code}` : 'Nuevo vendedor'}</h3>
         <div className="fields">
           <label className="field">
-            <span>Código (IDVEND)</span>
-            <input type="number" min={1} max={32767} value={f.code} onChange={(e) => set('code')(e.target.value)} disabled={editing} required />
+            <span>Código</span>
+            <input type="number" inputMode="numeric" min={1} max={32767} value={f.code} onChange={(e) => set('code')(e.target.value)} disabled={editing} required />
           </label>
           <label className="field">
             <span>Identificación (NIT / cédula)</span>
@@ -78,12 +79,13 @@ function SalesmanDialog({ salesman, onClose, onSaved }) {
           </label>
           <label className="field span-2">
             <span>Nombre</span>
-            <input value={f.name} onChange={(e) => set('name')(e.target.value)} required maxLength={30} autoFocus />
+            <input value={f.name} onChange={(e) => set('name')(e.target.value)} required maxLength={30}
+              autoFocus={!window.matchMedia(MOBILE_QUERY).matches /* en celular abriría el teclado sobre el formulario */} />
             <small className="muted">Máximo 30 caracteres.</small>
           </label>
           <label className="field">
             <span>Teléfono</span>
-            <input value={f.phone} onChange={(e) => set('phone')(e.target.value)} maxLength={16} />
+            <input type="tel" value={f.phone} onChange={(e) => set('phone')(e.target.value)} maxLength={16} />
           </label>
           <div className="field switches" style={{ alignSelf: 'end' }}>
             <Switch checked={f.is_active} onChange={set('is_active')}>Activo</Switch>
@@ -95,7 +97,7 @@ function SalesmanDialog({ salesman, onClose, onSaved }) {
         {error && <div className="alert"><IconAlert width={18} height={18} /> <span>{error}</span></div>}
         <div className="modal-actions">
           {editing && !salesman.synced && (
-            <button type="button" className="btn btn-soft" onClick={remove}><IconTrash width={18} height={18} /> Eliminar</button>
+            <button type="button" className="btn btn-soft btn-remove" onClick={remove}><IconTrash width={18} height={18} /> Eliminar</button>
           )}
           <button type="button" className="btn btn-soft" onClick={onClose}>Cancelar</button>
           <button className="btn btn-primary" disabled={saving}>
@@ -139,10 +141,11 @@ export default function Salesmen() {
         title="Vendedores"
         subtitle="Los que se crean o cambian aquí los sincroniza el migrador en su siguiente ciclo"
         actions={<>
-          <Link className="btn btn-soft" to="/settings/users"><IconUsers width={18} height={18} /> Usuarios</Link>
+          <Link className="btn btn-soft only-desktop" to="/settings/users"><IconUsers width={18} height={18} /> Usuarios</Link>
           <button className="btn btn-primary" onClick={() => setEditing({})}><IconPlus width={18} height={18} /> Nuevo vendedor</button>
         </>}
       />
+      <SettingsTabs />
       {error && <div className="alert"><IconAlert width={18} height={18} /> {error}</div>}
       {pending > 0 && (
         <div className="alert alert-warn">
@@ -155,7 +158,7 @@ export default function Salesmen() {
       <section className="toolbar">
         <div className="search">
           <IconSearch width={18} height={18} />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por código, nombre o identificación" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Código, nombre o NIT" aria-label="Buscar vendedor" />
         </div>
         <Switch checked={showInactive} onChange={setShowInactive}>Ver inactivos</Switch>
       </section>
@@ -167,9 +170,10 @@ export default function Salesmen() {
           <EmptyState icon={<IconBadge width={26} height={26} />} title="Sin vendedores"
             text={rows.length ? 'Ningún vendedor coincide con la búsqueda' : 'Los trae el migrador, o créelos aquí'} />
         ) : (
-          <table className="dt">
+          <>
+          <table className="dt dt-wrap only-desktop">
             <thead>
-              <tr><th>Vendedor</th><th className="hide-mobile">Identificación</th><th className="hide-mobile">Teléfono</th><th>Estado</th><th>Sincronización</th><th aria-label="Editar" /></tr>
+              <tr><th>Vendedor</th><th>Identificación</th><th>Teléfono</th><th>Estado</th><th>Sincronización</th><th aria-label="Editar" /></tr>
             </thead>
             <tbody>
               {visible.map((s) => (
@@ -183,15 +187,42 @@ export default function Salesmen() {
                       </div>
                     </div>
                   </td>
-                  <td className="hide-mobile">{s.identification || <span className="muted">—</span>}</td>
-                  <td className="hide-mobile">{s.phone || <span className="muted">—</span>}</td>
-                  <td>{s.is_active ? <span className="pill pill-paid"><span className="pill-dot" />Activo</span> : <span className="pill pill-cancelled"><span className="pill-dot" />Inactivo</span>}</td>
+                  <td>{s.identification || <span className="muted">—</span>}</td>
+                  <td>{s.phone || <span className="muted">—</span>}</td>
+                  <td><ActivePill active={s.is_active} /></td>
                   <td><SyncState s={s} /></td>
                   <td className="row-go"><IconEdit width={18} height={18} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
+
+          <ul className="m-list only-mobile">
+            {visible.map((s) => (
+              <li key={s.code}>
+                <button type="button" className={`m-card m-edit ${s.is_active ? '' : 'is-off'}`} onClick={() => setEditing(s)} aria-label={`Editar vendedor ${s.code}`}>
+                  <div className="m-top">
+                    <div className="party">
+                      <Avatar name={s.name} size="sm" />
+                      <div>
+                        <strong>{s.name}</strong>
+                        <span>Código {s.code}</span>
+                      </div>
+                    </div>
+                    <ActivePill active={s.is_active} />
+                  </div>
+                  {(s.identification || s.phone) && (
+                    <dl className="m-facts">
+                      <div><dt>Identificación</dt><dd>{s.identification || '—'}</dd></div>
+                      <div><dt>Teléfono</dt><dd>{s.phone || '—'}</dd></div>
+                    </dl>
+                  )}
+                  {s.sync_status === 'pending' && <div className="m-sync"><SyncState s={s} />{s.sync_error && <small>{s.sync_error}</small>}</div>}
+                </button>
+              </li>
+            ))}
+          </ul>
+          </>
         )}
       </section>
 

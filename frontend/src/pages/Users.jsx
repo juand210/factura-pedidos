@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, NavLink, Navigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
-import { IconAlert, IconCheck, IconEdit, IconPlus, IconUsers } from '../components/icons'
+import { IconAlert, IconBadge, IconCheck, IconEdit, IconPlus, IconUsers } from '../components/icons'
 import { Avatar, EmptyState, PageHeader, SkeletonRows } from '../components/ui'
 import { PRICE_LISTS } from '../format'
 
@@ -21,6 +21,20 @@ export function Switch({ checked, onChange, children }) {
       {children}
     </label>
   )
+}
+
+/** Celular: pestañas para pasar entre Usuarios y Vendedores */
+export function SettingsTabs() {
+  return (
+    <nav className="seg-tabs only-mobile" aria-label="Configuración">
+      <NavLink to="/settings/users"><IconUsers width={18} height={18} /> Usuarios</NavLink>
+      <NavLink to="/settings/salesmen"><IconBadge width={18} height={18} /> Vendedores</NavLink>
+    </nav>
+  )
+}
+
+export function ActivePill({ active }) {
+  return <span className={`pill ${active ? 'pill-paid' : 'pill-cancelled'}`}><span className="pill-dot" />{active ? 'Activo' : 'Inactivo'}</span>
 }
 
 /** Alta / edición de usuario con su configuración de vendedor */
@@ -72,7 +86,7 @@ function UserDialog({ user, salesmen, warehouses, billingUsers, onClose, onSaved
           <label className="field">
             <span>Usuario</span>
             <input value={f.username} onChange={(e) => set('username')(e.target.value)} disabled={editing} required minLength={3} maxLength={50}
-              pattern="[A-Za-z0-9._\-]+" autoComplete="off" />
+              pattern="[A-Za-z0-9._\-]+" autoComplete="off" autoCapitalize="none" spellCheck={false} />
           </label>
           <label className="field">
             <span>Nombre</span>
@@ -169,6 +183,7 @@ export default function Users() {
 
   if (!me?.is_admin) return <Navigate to="/orders" replace />
   const salesmanName = (code) => salesmen.find((s) => s.code === code)?.name
+  const salesmanLabel = (code) => (code == null ? null : [code, salesmanName(code)].filter((x) => x != null).join(' · '))
 
   return (
     <>
@@ -176,10 +191,11 @@ export default function Users() {
         title="Usuarios"
         subtitle="Accesos y configuración de vendedores para pedidos"
         actions={<>
-          <Link className="btn btn-soft" to="/settings/salesmen"><IconUsers width={18} height={18} /> Vendedores</Link>
+          <Link className="btn btn-soft only-desktop" to="/settings/salesmen"><IconUsers width={18} height={18} /> Vendedores</Link>
           <button className="btn btn-primary" onClick={() => setEditing({})}><IconPlus width={18} height={18} /> Nuevo usuario</button>
         </>}
       />
+      <SettingsTabs />
       {error && <div className="alert"><IconAlert width={18} height={18} /> {error}</div>}
 
       <section className="panel">
@@ -188,9 +204,10 @@ export default function Users() {
         ) : users.length === 0 ? (
           <EmptyState icon={<IconUsers width={26} height={26} />} title="Sin usuarios" />
         ) : (
-          <table className="dt">
+          <>
+          <table className="dt dt-wrap only-desktop">
             <thead>
-              <tr><th>Usuario</th><th className="hide-mobile">Usuario de facturación</th><th>Vendedor</th><th className="hide-mobile">Lista de precios</th><th className="hide-mobile">Bodega</th><th>Estado</th><th aria-label="Editar" /></tr>
+              <tr><th>Usuario</th><th>Usuario de facturación</th><th>Vendedor</th><th className="hide-tablet">Lista de precios</th><th className="hide-tablet">Bodega</th><th>Estado</th><th aria-label="Editar" /></tr>
             </thead>
             <tbody>
               {users.map((u) => (
@@ -204,19 +221,45 @@ export default function Users() {
                       </div>
                     </div>
                   </td>
-                  <td className="hide-mobile">{u.billing_user || <span className="muted">—</span>}</td>
+                  <td>{u.billing_user || <span className="muted">—</span>}</td>
                   <td>
-                    {u.salesman_code != null ? <>{u.salesman_code}{salesmanName(u.salesman_code) ? ` · ${salesmanName(u.salesman_code)}` : ''}</> : <span className="muted">—</span>}
+                    {salesmanLabel(u.salesman_code) ?? <span className="muted">—</span>}
                     {u.own_customers_only && <span className="muted small block">Solo sus clientes</span>}
                   </td>
-                  <td className="hide-mobile">{priceListName(u.price_list)}</td>
-                  <td className="hide-mobile">{u.warehouse || <span className="muted">—</span>}</td>
-                  <td>{u.is_active ? <span className="pill pill-paid"><span className="pill-dot" />Activo</span> : <span className="pill pill-cancelled"><span className="pill-dot" />Inactivo</span>}</td>
+                  <td className="hide-tablet">{priceListName(u.price_list)}</td>
+                  <td className="hide-tablet">{u.warehouse || <span className="muted">—</span>}</td>
+                  <td><ActivePill active={u.is_active} /></td>
                   <td className="row-go"><IconEdit width={18} height={18} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
+
+          <ul className="m-list only-mobile">
+            {users.map((u) => (
+              <li key={u.id}>
+                <button type="button" className={`m-card m-edit ${u.is_active ? '' : 'is-off'}`} onClick={() => setEditing(u)} aria-label={`Editar ${u.username}`}>
+                  <div className="m-top">
+                    <div className="party">
+                      <Avatar name={u.full_name || u.username} size="sm" />
+                      <div>
+                        <strong>{u.full_name || u.username}</strong>
+                        <span>{u.username}{u.is_admin ? ' · Administrador' : ''}</span>
+                      </div>
+                    </div>
+                    <ActivePill active={u.is_active} />
+                  </div>
+                  <dl className="m-facts">
+                    <div><dt>Vendedor</dt><dd>{salesmanLabel(u.salesman_code) ?? 'Sin vendedor'}{u.own_customers_only && <small>Solo sus clientes</small>}</dd></div>
+                    <div><dt>Usuario de facturación</dt><dd>{u.billing_user || 'Sin asignar'}</dd></div>
+                    <div><dt>Bodega</dt><dd>{u.warehouse || 'La del tipo'}</dd></div>
+                    <div><dt>Lista de precios</dt><dd>{priceListName(u.price_list)}</dd></div>
+                  </dl>
+                </button>
+              </li>
+            ))}
+          </ul>
+          </>
         )}
       </section>
 
