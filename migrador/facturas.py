@@ -25,6 +25,7 @@ los números web se repiten entre empresas). Si ya existe, no se vuelve a crear.
 from datetime import datetime, timedelta
 
 import auditoria
+import inventario
 from api_nube import NubeClient, NubeError
 from firebird import (
     FECHA_VACIA,
@@ -441,7 +442,7 @@ class InvoiceWriter:
 
     def check_existencias(self, inv: dict, items: dict, bodega: str = "") -> None:
         """Solo la factura mueve inventario: no se graba si SAI no tiene existencias en la bodega de la
-        línea (SUM(ITEMACT.QTY) por LOCATION) para los ítems de inventario (TIPO 'I'). Queda con error
+        línea (disponible = existencia - remisión - reserva, el mismo que ve la web) para los ítems de inventario (TIPO 'I'). Queda con error
         y se reintenta en el siguiente ciclo."""
         if not (self.m.get("mover_inventario", True) and self.m.get("validar_existencias", True)):
             return
@@ -454,11 +455,9 @@ class InvoiceWriter:
                 pedir[(code, loc)] = pedir.get((code, loc), 0.0) + abs(_f(d["quantity"]))
         faltan = []
         for (code, loc), qty in pedir.items():
-            row = fetch_one(self.cur, "SELECT COALESCE(SUM(QTY), 0) FROM ITEMACT WHERE ITEM = ? AND LOCATION = ?",
-                            (code, loc))
-            disponible = _f(row[0]) if row else 0.0
+            disponible = inventario.disponible_en(self.cur, self.schema, code, loc)
             if qty > disponible + 0.0001:
-                faltan.append(f"{code} en la bodega {loc} (disponible {max(disponible, 0):g}, a facturar {qty:g})")
+                faltan.append(f"{code} en la bodega {loc} (disponible {disponible:g}, a facturar {qty:g})")
         if faltan:
             raise PermanentError("No es posible facturar por existencias del producto " + "; ".join(faltan))
 

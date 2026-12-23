@@ -33,14 +33,29 @@ export function lineStock(item, warehouse) {
   return Number(item.stock ?? 0)
 }
 
-// Dato de existencias en la lista del buscador: "Bod. 01 · 176"
-export function StockTag({ item }) {
-  if (!item.is_inventory) return null
+// Consulta de ítems (lista del buscador): código, descripción, bodega, disponible y precio
+export const ITEM_HEAD = (
+  <>
+    <span>Código</span><span>Descripción</span><span>Bodega</span><span className="num">Disponible</span><span className="num">Precio</span>
+  </>
+)
+
+export function ItemRow({ item, price, warehouses }) {
+  const wh = item.wh && warehouses.find((w) => w.code === item.wh)
+  const whName = wh && wh.name !== wh.code && wh.name !== `Bodega ${wh.code}` ? wh.name : ''
   const qty = item.wh !== undefined ? item.wh_stock : Number(item.stock)
   return (
-    <span className={`opt-stock ${qty <= 0 ? 'none' : ''}`} title={item.wh ? `Existencias en la bodega ${item.wh}` : 'Existencias'}>
-      {item.wh ? <span className="opt-wh">Bod. {item.wh}</span> : null}({num(qty)})
-    </span>
+    <>
+      <span className="oi-code">{item.code}</span>
+      <span className="oi-name">{item.name}</span>
+      <span className="oi-wh">
+        {item.wh ? <><small className="oi-label">Bodega </small><b>{item.wh}</b>{whName && ` · ${whName}`}</> : <span className="muted">{item.is_inventory ? '—' : 'Servicio'}</span>}
+      </span>
+      <span className={`oi-qty num ${qty <= 0 ? 'none' : ''}`}>
+        {item.is_inventory ? <><small className="oi-label">Disponible </small>{num(qty)}</> : <span className="muted">—</span>}
+      </span>
+      <span className="oi-price num">{Number(price) > 0 ? money(price) : '—'}</span>
+    </>
   )
 }
 

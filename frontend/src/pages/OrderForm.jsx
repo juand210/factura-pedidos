@@ -4,7 +4,7 @@ import { api } from '../api'
 import { useFreshUser } from '../auth'
 import DocInfo, { LineWarehouse, useSelectedDocType, PricePicker, defaultWarehouse, priceFor, useDocOptions, userPriceList } from '../components/DocOptions'
 import SearchSelect from '../components/SearchSelect'
-import { CreditLimit, StockTag, expandByWarehouse, lineStock } from '../components/ItemStock'
+import { CreditLimit, ITEM_HEAD, ItemRow, expandByWarehouse, lineStock } from '../components/ItemStock'
 import {
   IconAlert, IconBox, IconCalendar, IconCheck, IconChevronLeft, IconChevronRight, IconGift, IconPin, IconPlus, IconTrash,
   IconUser, IconWallet,
@@ -30,12 +30,6 @@ const emptyLine = () => ({
 const fetchThirdParties = (search) => api('/third-parties', { params: { search, limit: 20, mine: true } })
 const tpLabel = (t) => `${t.identification} · ${t.name}`
 const itemLabel = (i) => `${i.code} · ${i.name}`
-const itemExtra = (i) => (
-  <>
-    <span className="opt-price">{money(i.unit_price)}</span>
-    <StockTag item={i} />
-  </>
-)
 
 const STEPS = [
   { n: 1, title: 'Cliente', hint: 'Cliente, sucursal y cartera' },
@@ -439,13 +433,14 @@ export default function OrderForm() {
                         }}
                         fetcher={fetchItems}
                         renderOption={itemLabel}
-                        renderExtra={itemExtra}
+                        head={ITEM_HEAD}
+                        renderRow={(i) => <ItemRow item={i} price={i.unit_price} warehouses={docOptions.warehouses} />}
                         placeholder={thirdParty ? 'Buscar ítem…' : 'Elige el cliente'}
                         disabled={disabled || !thirdParty}
                       />
                       {l.item?.is_inventory && (
                         <span className={`stock-hint ${Number(l.quantity) > lineStock(l.item, l.warehouse) ? 'low' : ''}`}
-                          title={l.warehouse ? `Existencias en la bodega ${l.warehouse}` : 'Existencias'}>
+                          title={l.warehouse ? `Disponible en la bodega ${l.warehouse}` : 'Disponible'}>
                           Disponible{l.warehouse ? ` en ${l.warehouse}` : ''}: {num(lineStock(l.item, l.warehouse))}
                         </span>
                       )}

@@ -9,6 +9,7 @@ import json
 import time
 
 import auditoria
+import inventario
 from api_nube import NubeClient, NubeError
 from config import PRICE_LISTS
 from firebird import Schema, text
@@ -86,12 +87,19 @@ def leer_items(cur, m: dict) -> tuple[list[dict], int]:
     schema = Schema(cur)
     listas = [(c, n) for c, n in PRICE_LISTS if schema.has("ITEM", c)]
     extra = "".join(f", I.{c}" for c, _ in listas)
+    # SYS.MOSTRARSOLOFACTURABLES = 'S': la consulta de ítems de SAI solo muestra los que tienen FACTURABLE = 'S'
+    solo_facturables = False
+    if schema.has("ITEM", "FACTURABLE") and schema.has("SYS", "MOSTRARSOLOFACTURABLES"):
+        cur.execute("SELECT FIRST 1 MOSTRARSOLOFACTURABLES FROM SYS")
+        fila = cur.fetchone()
+        solo_facturables = bool(fila) and text(fila[0]).upper() == "S"
+    facturable = "I.FACTURABLE" if solo_facturables else "'S'"
     cur.execute(f"""
-        SELECT I.ITEM, I.DESCRIPCION, I.ACTIVO, T.RATE, I.{campo}, I.TIPO{extra}
+        SELECT I.ITEM, I.DESCRIPCION, I.ACTIVO, T.RATE, I.{campo}, I.TIPO, {facturable}{extra}
         FROM ITEM I LEFT JOIN TAXAUTH T ON T.CODIGO = I.IVA
     """)
     rows, omitidos = [], 0
-    for code, desc, activo, rate, precio, tipo, *precios in cur.fetchall():
+    for code, desc, activo, rate, precio, tipo, fact, *precios in cur.fetchall():
         code = text(code)
         if not code:
             omitidos += 1
@@ -105,7 +113,7 @@ def leer_items(cur, m: dict) -> tuple[list[dict], int]:
                             for (c, n), v in zip(listas, precios)],
             "is_inventory": text(tipo).upper() == "I",  # maneja existencias (no es servicio)
             "tax_rate": min(max(round(float(rate or 0), 2), 0), 100),
-            "is_active": activo is None or _truthy(activo),
+            "is_active": (activo is None or _truthy(activo)) and text(fact).upper() == "S",
         })
     return rows, omitidos
 
@@ -268,12 +276,14 @@ def leer_bodegas(cur, m: dict) -> tuple[list[dict], int]:
     if cache is None or time.time() - _BODEGAS_CACHE.get("at", 0) > BODEGAS_CADA:
         schema = Schema(cur)
         nombres: dict[str, str] = {}
-        tabla = next((t for t in ("BODEGAS", "BODEGA", "LOCATIONS") if schema.has_table(t)), None)
-        codigo = schema.first(tabla, "BODEGA", "LOCATION", "CODIGO", "ID_BODEGA") if tabla else None
+        tabla = next((t for t in ("LOC", "BODEGAS", "BODEGA", "LOCATIONS") if schema.has_table(t)), None)
+        codigo = schema.first(tabla, "LOCALIZACION", "BODEGA", "LOCATION", "CODIGO", "ID_BODEGA") if tabla else None
         if tabla and codigo:
             nombre = schema.first(tabla, "DESCRIPCION", "NOMBRE", "DESCRIP", "NAME")
             cur.execute(f"SELECT {codigo}, {nombre or 'NULL'} FROM {tabla}")
             nombres = {text(c)[:10]: text(n) for c, n in cur.fetchall() if text(c)}
+            for c in inventario.bodegas_inactivas(cur, schema) if tabla == "LOC" else ():
+                nombres.pop(c[:10], None)
         else:
             cur.execute("SELECT DISTINCT LOCATION FROM ITEMACT WHERE LOCATION IS NOT NULL")
             nombres = {text(c)[:10]: "" for (c,) in cur.fetchall() if text(c)}

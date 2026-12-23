@@ -44,7 +44,7 @@ DEFAULTS = {
         "items": True,
         "formas_pago": True,
         "solo_clientes": True,          # CUST.CLIENTE = True
-        "existencias": True,            # SUM(ITEMACT.QTY) por ítem -> items.stock (cada 20 s, solo lo que cambió)
+        "existencias": True,            # disponible por bodega (ITEMACT) -> items.stock (cada 20 s, solo lo que cambió)
         # Valores por defecto de los parámetros de SAI. Se configuran en la web (Configuración) y el
         # migrador los recibe en cada ciclo (GET /api/sync/settings); estos solo aplican si la web no los tiene.
         "bodegas_existencias": [],      # vacío = todas las bodegas

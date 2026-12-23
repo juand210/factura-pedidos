@@ -74,7 +74,7 @@ def _check_stock(db: Session, details: list[InvoiceDetail], invoice_id: int | No
                  default_wh: str | None = None) -> None:
     """Solo la factura mueve inventario (ITEMACT en SAI): no se factura más de lo disponible.
 
-    Disponible = existencias de SAI en la bodega de la línea (SUM(ITEMACT.QTY) por LOCATION, las trae
+    Disponible = disponible de SAI en la bodega de la línea (existencia - remisión - reserva, lo trae
     el migrador) menos lo facturado en la web en esa bodega que aún no está en SAI. Si el ítem todavía
     no tiene existencias por bodega se usa el total. Aplica a los ítems de inventario (TIPO 'I'),
     también a las líneas "para cambio", que igual salen de la bodega.

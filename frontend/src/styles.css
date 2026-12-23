@@ -461,8 +461,6 @@ input[type='date'] { min-width: 0; }
 }
 .search-select li { display: flex; align-items: baseline; gap: 10px; padding: 9px 12px; border-radius: 9px; cursor: pointer; color: var(--text); font-size: .88rem; }
 .search-select .opt-text { flex: 1; min-width: 0; }
-.opt-stock { flex: none; font-size: .8rem; font-weight: 700; color: var(--success); font-variant-numeric: tabular-nums; }
-.opt-stock.none { color: var(--warn); }
 .search-select li.active, .search-select li:hover { background: var(--option-active); color: var(--primary-text); }
 .search-select li.muted { color: var(--muted); cursor: default; background: none; }
 
@@ -829,7 +827,6 @@ input[type='date'] { min-width: 0; }
 /* ═══════════════════════════ Pedidos ═══════════════════════════ */
 .btn-sm { min-height: 32px; padding: 0 12px; font-size: .8rem; }
 .alert-info { background: var(--primary-soft); color: var(--primary-text); border-color: transparent; }
-.opt-price { flex: none; font-size: .8rem; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
 
 /* Cartera del cliente */
 .cartera { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; padding: 14px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); }
@@ -988,7 +985,6 @@ input[type='date'] { min-width: 0; }
 
 
 /* Existencias por bodega en el buscador de ítems y límite de crédito del cliente */
-.opt-wh { font-weight: 600; color: var(--muted); margin-right: .35rem; }
 .input-readonly { background: var(--surface-2, #f4f5f7); color: var(--text); cursor: default; }
 .credit-line { display: block; margin-top: .5rem; }
 .credit-alert { margin-top: .75rem; }
@@ -1036,4 +1032,43 @@ input[type='date'] { min-width: 0; }
     position: sticky; bottom: 0; z-index: 2; margin: 0 -18px; padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
     background: var(--surface); border-top: 1px solid var(--border);
   }
+}
+
+/* Consulta de ítems en pedidos y facturas: la lista del buscador como tabla (bodega, disponible y precio) */
+.search-select .options-table {
+  container: opts / inline-size; right: auto; min-width: 100%; width: min(760px, calc(100cqi - 36px)); max-height: 340px; padding: 0 6px 6px;
+}
+.search-select .options-table li:not(.muted) {
+  display: grid; grid-template-columns: minmax(80px, .45fr) minmax(0, 1fr) minmax(56px, .4fr) 80px 92px; gap: 12px; align-items: center;
+}
+.search-select .options-table li.opt-head, .search-select .options-table li.opt-head:hover {
+  position: sticky; top: 0; z-index: 1; margin: 0 -6px 4px; padding: 11px 18px 9px; border-radius: 0; cursor: default;
+  background: var(--surface-2); border-bottom: 1px solid var(--border); color: var(--muted);
+  font-size: .68rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+}
+.options-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.oi-code { font-weight: 700; overflow-wrap: anywhere; }
+.oi-name { overflow-wrap: anywhere; line-height: 1.3; }
+.oi-wh { font-size: .82rem; color: var(--text-2); overflow-wrap: anywhere; }
+.oi-qty { font-weight: 800; color: var(--success); }
+.oi-qty.none { color: var(--warn); }
+.oi-price { font-size: .84rem; font-weight: 600; color: var(--text-2); }
+.oi-label { display: none; }
+/* En computador puede salirse de la caja de la línea para que quepan las columnas */
+@media (min-width: 901px) {
+  .search-select .options-table { width: min(720px, calc(100vw - var(--sidebar-w) - 110px)); }
+}
+@container opts (max-width: 540px) {
+  .search-select .options-table li.opt-head { display: none; }
+  .search-select .options-table li:not(.muted) {
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'code price' 'name name' 'wh qty'; gap: 3px 12px;
+    padding: 11px 10px; border-bottom: 1px solid var(--border); border-radius: 0;
+  }
+  .search-select .options-table li:last-child { border-bottom: 0; }
+  .oi-code { grid-area: code; font-size: .8rem; color: var(--muted); }
+  .oi-name { grid-area: name; font-weight: 600; }
+  .oi-wh { grid-area: wh; }
+  .oi-qty { grid-area: qty; }
+  .oi-price { grid-area: price; }
+  .oi-label { display: inline; font-weight: 500; font-size: .76rem; color: var(--muted); }
 }

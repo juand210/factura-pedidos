@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 /**
  * Buscador con lista desplegable.
  * fetcher(texto) -> Promise<array>; renderOption(obj) -> texto a mostrar.
- * renderExtra(obj) -> dato adicional que solo se ve en la lista (p.ej. existencias).
+ * renderRow(obj) -> fila con columnas para la lista (p.ej. bodega y disponible); head = sus títulos.
  */
-export default function SearchSelect({ value, onChange, fetcher, renderOption, renderExtra, placeholder, disabled }) {
+export default function SearchSelect({ value, onChange, fetcher, renderOption, renderRow, head, placeholder, disabled }) {
   const [text, setText] = useState('')
   const [options, setOptions] = useState([])
   const [open, setOpen] = useState(false)
@@ -98,7 +98,8 @@ export default function SearchSelect({ value, onChange, fetcher, renderOption, r
         }}
       />
       {open && (
-        <ul className="options">
+        <ul className={`options ${renderRow ? 'options-table' : ''}`}>
+          {head && options.length > 0 && <li className="opt-head" onMouseDown={(e) => e.preventDefault()}>{head}</li>}
           {loading && options.length === 0 && <li className="muted">Buscando…</li>}
           {!loading && options.length === 0 && <li className="muted">Sin resultados</li>}
           {options.map((o, i) => (
@@ -110,8 +111,7 @@ export default function SearchSelect({ value, onChange, fetcher, renderOption, r
                 select(o)
               }}
             >
-              <span className="opt-text">{renderOption(o)}</span>
-              {renderExtra && renderExtra(o)}
+              {renderRow ? renderRow(o) : <span className="opt-text">{renderOption(o)}</span>}
             </li>
           ))}
         </ul>

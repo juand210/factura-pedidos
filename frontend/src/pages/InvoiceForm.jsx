@@ -4,7 +4,7 @@ import { api } from '../api'
 import { useFreshUser } from '../auth'
 import DocInfo, { LineWarehouse, PricePicker, defaultWarehouse, priceFor, useDocOptions, userPriceList } from '../components/DocOptions'
 import SearchSelect from '../components/SearchSelect'
-import { CreditLimit, StockTag, expandByWarehouse, lineStock } from '../components/ItemStock'
+import { CreditLimit, ITEM_HEAD, ItemRow, expandByWarehouse, lineStock } from '../components/ItemStock'
 import {
   IconAlert, IconBox, IconCalendar, IconCart, IconCheck, IconChevronLeft, IconChevronRight, IconGift, IconPlus, IconTrash, IconUser,
   IconWallet, IconX,
@@ -58,8 +58,6 @@ const newPart = (methodId, amount = '', auto = false) => ({
 const fetchThirdParties = (search) => api('/third-parties', { params: { search, limit: 20 } })
 const tpLabel = (t) => `${t.identification} · ${t.name}`
 const itemLabel = (i) => `${i.code} · ${i.name}`
-// Existencias en la lista del buscador (solo ítems de inventario, una opción por bodega)
-const itemStock = (i) => <StockTag item={i} />
 
 function addDays(iso, days) {
   const [y, m, d] = iso.split('-').map(Number)
@@ -538,7 +536,8 @@ export default function InvoiceForm() {
                       }}
                       fetcher={fetchItems}
                       renderOption={itemLabel}
-                      renderExtra={itemStock}
+                      head={ITEM_HEAD}
+                      renderRow={(i) => <ItemRow item={i} price={priceFor(i, userPriceList(me, thirdParty))} warehouses={docOptions.warehouses} />}
                       placeholder="Buscar ítem…"
                       disabled={disabled || !!l.order_detail_id}
                     />
@@ -547,7 +546,7 @@ export default function InvoiceForm() {
                     )}
                     {l.item?.is_inventory && (
                       <span className={`stock-hint ${Number(l.quantity) > lineStock(l.item, l.warehouse) ? 'low' : ''}`}
-                        title={l.warehouse ? `Existencias en la bodega ${l.warehouse}` : 'Existencias'}>
+                        title={l.warehouse ? `Disponible en la bodega ${l.warehouse}` : 'Disponible'}>
                         Disponible{l.warehouse ? ` en ${l.warehouse}` : ''}: {num(lineStock(l.item, l.warehouse))}
                       </span>
                     )}

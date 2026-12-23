@@ -9,7 +9,7 @@ migrador el que llama a la nube.
 | SAI → web | `CUST` (clientes) | terceros (`/api/sync/third-parties`) |
 | SAI → web | `ITEM`: precio de venta parametrizado (`PRICE` por defecto) + `TAXAUTH` para el % de IVA | ítems (`/api/sync/items`) |
 | SAI → web | `FOR_PAGO` (clase `CR` = crédito, con sus días) | métodos de pago (`/api/sync/payment-methods`) |
-| SAI → web | `ITEMACT`: `SUM(QTY)` por ítem (cada 20 s, solo cambios) | `items.stock` (`/api/sync/stock`) |
+| SAI → web | `ITEMACT`: disponible por bodega = existencia − remisión − reserva, sin bodegas inactivas (cada 20 s, solo cambios) | `items.stock` (`/api/sync/stock`) |
 | web → SAI | `OE` / `OEDET` / `PAGOS` (+ `ITEMACT`, `TIPDOC`; cartera con `OE_ACTUALIZAR_CARTERA`) | facturas (`/api/sync/invoices/*`) |
 
 ## Descarga
